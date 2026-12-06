@@ -1,5 +1,13 @@
 # Changelog
 
+## December 6, 2026
+
+* **cs-agent 3.7.1.** Patch release, no migrations: backup archive names are
+  now shell-quoted in the borg commands the agent runs (security; upgrading is
+  recommended), and two spurious backup failures are fixed
+  (`Archive.AlreadyExists` on same-second names, `BackupFileNotFoundError` on
+  volumes being written to).
+
 ## November 27, 2026
 
 * **Optional off-node backup of cs-agent's SQLite databases** (cs-agent
