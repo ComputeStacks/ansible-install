@@ -1,5 +1,15 @@
 # Changelog
 
+## December 7, 2026
+
+* **cs-agent is no longer pinned.** `cs_agent_apt_version` is now `""` in
+  `versions.yml`, and the `cs_agent` role installs the newest cs-agent in the
+  apt repository: a new release reaches nodes on the next `site.yml` or
+  `maintain-nodes.yml` run (on live nodes, inside the maintenance hold as
+  before) with no provisioner change. The package stays held, so nothing else
+  upgrades it. Set `cs_agent_apt_version` to a version to hold or roll back
+  the fleet; maintain-nodes still refuses a pin below what is installed.
+
 ## December 6, 2026
 
 * **cs-agent 3.7.1.** Patch release, no migrations: backup archive names are

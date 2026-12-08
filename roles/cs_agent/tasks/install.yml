@@ -71,34 +71,41 @@
     enabled: true
     state: present
 
-# No separate cache refresh: the pinned install below always runs with
-# update_cache, which picks up the new source.
+# No separate cache refresh: the install below always runs with update_cache,
+# which picks up the new source.
 - name: Gather installed package facts
   ansible.builtin.package_facts:
     manager: apt
 
-# A held package cannot be moved to a new pin, so the hold is released before
-# the install and re-applied after it. That is what makes a version bump in
-# versions.yml roll through on a rerun (docs/contracts.md rule 3).
-- name: Release the cs-agent apt hold before installing the pinned version
+# The package is held so nothing but this role (unattended-upgrades, a manual
+# `apt upgrade`) moves it -- on a live node the agent is upgraded only inside
+# maintain-nodes' maintenance hold. A held package cannot be upgraded, so the
+# hold is released before the install and re-applied after it. That is what
+# makes a new release (or a changed pin) roll through on a rerun
+# (docs/contracts.md rule 3).
+- name: Release the cs-agent apt hold before installing
   ansible.builtin.dpkg_selections:
     name: "{{ cs_agent_package }}"
     selection: install
   when: cs_agent_package in ansible_facts.packages
 
-- name: Install the pinned cs-agent package
+# Empty cs_agent_apt_version: the newest in the repository (state latest; apt
+# never downgrades an agent newer than the repository's, e.g. a hand-installed
+# build). Set: exactly that version.
+- name: Install the cs-agent package
   ansible.builtin.apt:
-    name: "{{ cs_agent_package }}={{ cs_agent_apt_version }}"
-    state: present
-    # true by default, so a pin moved back in versions.yml rolls back on a
-    # site.yml re-run. playbooks/maintain-nodes.yml sets it false: a live
-    # node's agent is never downgraded, and its preflight refuses a pin below
-    # what is installed before anything is held (README.md).
+    name: >-
+      {{ cs_agent_package ~ ('=' ~ cs_agent_apt_version if cs_agent_apt_version | length > 0 else '') }}
+    state: "{{ 'present' if cs_agent_apt_version | length > 0 else 'latest' }}"
+    # true by default, so a pin moved back rolls back on a site.yml re-run.
+    # playbooks/maintain-nodes.yml sets it false: a live node's agent is never
+    # downgraded, and its preflight refuses a pin below what is installed
+    # before anything is held (README.md).
     allow_downgrade: "{{ cs_agent_allow_downgrade | bool }}"
     update_cache: true
   notify: Restart cs-agent
 
-- name: Hold the cs-agent package at the pinned version
+- name: Hold the cs-agent package at the installed version
   ansible.builtin.dpkg_selections:
     name: "{{ cs_agent_package }}"
     selection: hold

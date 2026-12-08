@@ -66,7 +66,9 @@ hosts and backup hosts; unset everywhere means the single site called
    converges on re-run.
 4. **Every version pinned** in `playbooks/group_vars/all/versions.yml`. No
    `latest`, `stable` or `main` tags. A bump notes the date and source it was
-   verified against.
+   verified against. The one exception is cs-agent, our own package:
+   `cs_agent_apt_version: ""` installs the newest in its apt repository, and
+   setting it pins one version.
 5. **Cross-host ports come from `cs_ports`** (`ports.yml`) — any port another
    host dials or the firewall opens. Loopback-only role-internal ports (e.g.
    vault 8200) may live in role defaults. No literal port numbers in

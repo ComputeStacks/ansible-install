@@ -4,8 +4,9 @@
 # places (see README.md and docs/contracts.md).
 
 # --- apt -------------------------------------------------------------------
-# cs_agent_apt_version / cs_agent_apt_repo / cs_agent_apt_key_url are pinned in
-# playbooks/group_vars/all/versions.yml (contracts.md rule 4).
+# cs_agent_apt_version / cs_agent_apt_repo / cs_agent_apt_key_url are set in
+# playbooks/group_vars/all/versions.yml. An empty cs_agent_apt_version means
+# the newest version in the repository (contracts.md rule 4's one exception).
 cs_agent_package: cs-agent
 cs_agent_service: cs-agent
 cs_agent_keyring_dir: /etc/apt/keyrings
@@ -17,10 +18,10 @@ cs_agent_apt_component: main
 # versions wrote <name>.list, which tasks/install.yml removes.
 cs_agent_apt_sources_filename: computestacks
 
-# Whether the pinned install may move the agent to an OLDER version than the
-# one installed. true keeps a converge convergent with versions.yml in both
-# directions; playbooks/maintain-nodes.yml sets false (never downgrade a live
-# node's agent).
+# Whether a pinned install (non-empty cs_agent_apt_version) may move the agent
+# to an OLDER version than the one installed. true lets a pin roll the fleet
+# back on a site.yml re-run; playbooks/maintain-nodes.yml sets false (never
+# downgrade a live node's agent). Installing the newest never downgrades.
 cs_agent_allow_downgrade: true
 
 # --- paths -----------------------------------------------------------------

@@ -19,8 +19,8 @@ node_upgrade_state_keep: 5
 # `cs-agent maintenance` first shipped in v3.4.0; both playbooks refuse to
 # touch a node whose agent is older. upgrade-docker.yml never installs the
 # agent (a package install restarts it, which is not something to do in the
-# middle of its window). maintain-nodes.yml does upgrade it, to
-# cs_agent_apt_version, inside the hold during the converge -- never
+# middle of its window). maintain-nodes.yml does upgrade it -- to the newest,
+# or to cs_agent_apt_version when set -- inside the hold during the converge -- never
 # downgrading -- and waits for it to come back (tasks/agent_wait.yml).
 node_upgrade_cs_agent_min_version: "3.4.0"
 node_upgrade_cs_agent_bin: cs-agent

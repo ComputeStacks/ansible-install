@@ -124,6 +124,12 @@ def sha256_of(url):
 
 def check_cs_agent(v):
     url = v["cs_agent_apt_repo"].rstrip("/") + "/dists/stable/main/binary-amd64/Packages"
+    if not v["cs_agent_apt_version"]:
+        # Unpinned: the newest listed is what installs.
+        versions = apt_packages(url).get("cs-agent")
+        if not versions:
+            raise CheckError(f"no package cs-agent in {url}")
+        return f"unpinned; newest listed cs-agent={max(versions, key=natural)}"
     return apt_has(url, "cs-agent", v["cs_agent_apt_version"])
 
 

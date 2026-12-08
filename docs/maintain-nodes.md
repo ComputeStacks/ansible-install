@@ -4,7 +4,7 @@
 to date with the inventory and `versions.yml`: the node-side roles of a node
 build (base system, node_exporter, tailscale, Ubuntu Pro, docker's daemon
 configuration and TLS listener, kernel settings, haproxy's host preparation,
-cadvisor and fluentd, the firewall, and cs-agent — upgraded to its pin), the
+cadvisor and fluentd, the firewall, and cs-agent — upgraded to the newest release), the
 pending OS updates, the docker packages and a pending reboot. One node at a
 time, each inside a cs-agent maintenance hold that the run places and
 releases itself.
@@ -101,8 +101,8 @@ controller's health check has seen it before the next node is held.
 The run refuses — before it holds any node, and again just before each
 node's hold — when:
 
-* a node's cs-agent is older than 3.4.0, or `cs_agent_apt_version` is below
-  the version installed (the agent is never downgraded);
+* a node's cs-agent is older than 3.4.0, or `cs_agent_apt_version` is set
+  below the version installed (the agent is never downgraded);
 * a node's docker and containerd state is not on its data disk;
 * a docker pin is missing from the mirror or below what is installed;
 * the agent.yml the converge would write changes `store.data_dir`,

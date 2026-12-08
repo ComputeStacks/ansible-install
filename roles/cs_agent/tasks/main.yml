@@ -5,11 +5,12 @@
       - hostname is defined and (hostname | length > 0)
       - primary_ip is defined and (primary_ip | length > 0)
       - backups_key is defined and (backups_key | length > 0)
-      - cs_agent_apt_version is defined and cs_agent_apt_version != 'VERIFY'
+      - cs_agent_apt_version is defined and cs_agent_apt_version is string
     fail_msg: >-
       cs_agent needs the inventory vars `hostname` and `primary_ip` on every
-      node, `backups_key` in the vaulted secrets file, and a resolved
-      `cs_agent_apt_version` in playbooks/group_vars/all/versions.yml.
+      node, `backups_key` in the vaulted secrets file, and `cs_agent_apt_version`
+      (a quoted version, or "" for the newest) in
+      playbooks/group_vars/all/versions.yml.
 
 # One shared backup server PER SITE is architectural (docs/control-plane
 # graph, docs/contracts.md §Vocabulary), and roles/preflight asserts it across

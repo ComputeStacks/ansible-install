@@ -28,10 +28,11 @@ controller), `backup_server` (`~cstacks/.ssh` on this site's backup host).
    `/etc/apt/keyrings/computestacks.gpg`, writes the deb822 source
    `/etc/apt/sources.list.d/computestacks.sources` (`<repo>`, suite `stable`,
    component `main`, `Signed-By` that keyring) and deletes the one-line
-   `computestacks.list` an earlier version of this role wrote, installs
-   `cs-agent={{ cs_agent_apt_version }}` and holds the package. The hold is
-   released immediately before each install so a version bump in
-   `versions.yml` still rolls through (convergent — contracts.md rule 3).
+   `computestacks.list` an earlier version of this role wrote, installs the
+   newest `cs-agent` in the repository (or exactly `cs_agent_apt_version`
+   when that is set) and holds the package. The hold is released immediately
+   before each install so a new release or a changed pin still rolls through
+   (convergent — contracts.md rule 3).
    The unit itself ships in the deb.
 2. **Config directories.** `/etc/computestacks` (0750) and
    `/etc/computestacks/backup/.ssh` (0700).
@@ -64,8 +65,8 @@ Three things are different or worth knowing there:
   the hold lives in control.db and survives it, and node_upgrade waits for
   `maintenance status --json` to show the agent active with the hold still in
   place before it goes on. `cs_agent_allow_downgrade: false` is passed, and
-  node_upgrade's preflight refuses a `cs_agent_apt_version` below the
-  installed version before any hold.
+  when `cs_agent_apt_version` is set, node_upgrade's preflight refuses one
+  below the installed version before any hold.
 * **Immutable keys** (`tasks/immutable_check.yml`, filter
   `cs_agent_immutable_changes`). Before any hold, the role's render of
   `agent.yml` is compared with the node's file, and the run is refused if it
@@ -304,8 +305,8 @@ containers.
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `cs_agent_apt_version` | versions.yml | Pinned apt package version. |
-| `cs_agent_allow_downgrade` | `true` | Let the pinned install move the agent to an older version. `maintain-nodes.yml` passes `false`. |
+| `cs_agent_apt_version` | `""` (versions.yml) | Empty: the newest in the repository. Set: exactly that package version (hold or roll back the fleet). |
+| `cs_agent_allow_downgrade` | `true` | Let a pinned install move the agent to an older version. `maintain-nodes.yml` passes `false`. |
 | `cs_agent_apt_repo` / `cs_agent_apt_key_url` | versions.yml | Repository and signing key. |
 | `cs_agent_listen_addr` | derived | Metadata front-door bind address (see above). |
 | `cs_agent_admin_token_hash` | `""` | Filled by enrollment; pre-seeded from the existing file. |
