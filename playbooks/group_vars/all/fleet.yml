@@ -1,0 +1,20 @@
+---
+# Fleet gateway / enrollment (cs-agent Phase 4). Globals because several roles
+# read them: fleet_gateway (controller), controller (portal env + mounts),
+# vault (controller ca.pem bundle) and cs_agent (root distribution, enroll).
+# Roles never see each other's defaults, so the shared spellings live here.
+
+# Master switch for the controller-side gateway and the portal wiring. Off by
+# default: nothing in this file changes a host until it is true.
+fleet_gateway_enabled: false
+
+# The fleet CA material on the CONTROLLER: root.pem, node-ca.pem,
+# node-ca.key.age, docker-ca.pem, docker-ca.key.age. Created by the CA
+# ceremony (never by this repo); root.pem is the only file that leaves the
+# controller (distributed to nodes as /etc/computestacks/fleet/root.pem).
+fleet_ca_dir: /etc/computestacks/fleet-ca
+
+# The unix socket the portal talks to the gateway on; its directory is
+# bind-mounted into the portal container at the same path.
+fleet_socket_dir: /run/computestacks/fleet
+fleet_socket: "{{ fleet_socket_dir }}/gateway.sock"

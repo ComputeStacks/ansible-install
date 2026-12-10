@@ -506,3 +506,9 @@ Consumed, not owned: `cs_ports`, `primary_ip`, `public_ip`, `existing_env`,
 is the control-plane graph (who dials whom on the ComputeStacks control plane),
 and 41641 is peer-to-peer WireGuard, not a control-plane hop. Opening it lets
 peers form direct connections instead of relaying through DERP.
+
+## Fleet gateway
+
+On the controller, when `fleet_gateway_enabled` is true, `cs_ports.fleet_gateway`
+(7443) is accepted from every node's `primary_ip` and `public_ip`, like the
+ACME backend.

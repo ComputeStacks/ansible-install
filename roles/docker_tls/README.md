@@ -116,10 +116,22 @@ longer bind is removed and systemd reloaded, docker starts on its default
 socket, and `tasks/main.yml` writes the correct drop-in later in the same run.
 Only this role's own `startup.conf` is ever removed, and only on `nodes`.
 
+## Agent-managed certificates (cs-agent Phase 4)
+
+When `/etc/docker/certs/ca.crt` has the subject CN `ComputeStacks Docker API
+CA`, the cs-agent manages this node's docker certificates (signed by the fleet
+gateway's Docker CA) and this role issues nothing. **Rollback:** turn the
+node's agent-side certificate management off, then run the role with
+`-e docker_tls_force_vault=true`: it re-issues from Vault and the usual
+`Restart docker` handler (deferred under maintain-nodes) loads them. After that
+`ca.crt` is Vault's again and the next run behaves as before.
+
 ## Variables
 
 | Var | Default | Notes |
 | --- | --- | --- |
+| `docker_tls_agent_ca_common_name` | `ComputeStacks Docker API CA` | A `ca.crt` with this CN means the agent manages the certificates; skip issuance. |
+| `docker_tls_force_vault` | `false` | Re-issue from Vault even when the agent manages the certificates (rollback). |
 | `docker_tls_listen_ip` | `{{ primary_ip }}` | Inventory var, never a gathered fact. The private address, never `0.0.0.0`. |
 | `docker_tls_common_name` | `{{ hostname }}` | |
 | `docker_tls_alt_names` | `[localhost, {{ hostname }}]` | DNS SANs. |

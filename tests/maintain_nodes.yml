@@ -176,6 +176,23 @@
         fail_msg: "{{ [mn_same, mn_listen, mn_newline, mn_noborg, mn_many] | to_json }}"
         quiet: true
 
+    - name: "Assert: closing the old admin path (non-empty hash -> empty) is the one allowed hash change"
+      vars:
+        mn_current: "{{ lookup('ansible.builtin.file', mn_fixtures ~ '/agent_current.yml') }}"
+        mn_blank: "{{ lookup('ansible.builtin.file', mn_fixtures ~ '/agent_render_admin_blank.yml') }}"
+        mn_many_txt: "{{ lookup('ansible.builtin.file', mn_fixtures ~ '/agent_render_many.yml') }}"
+      ansible.builtin.assert:
+        that:
+          # refused unless the node opted in
+          - mn_current | cs_agent_immutable_changes(mn_blank) | map(attribute='key') | list == ['metadata.admin_token_hash']
+          - mn_current | cs_agent_immutable_changes(mn_blank, allow_admin_hash_blank=true) == []
+          # a different non-empty hash, and every other key, stay refused
+          - mn_current | cs_agent_immutable_changes(mn_many_txt, allow_admin_hash_blank=true) | map(attribute='key') | list ==
+            ['store.data_dir', 'metadata.admin_token_hash', 'backups.borg.ssh.host_path']
+          # blank is not an excuse to go back: "" -> hash is still a change
+          - mn_blank | cs_agent_immutable_changes(mn_current, allow_admin_hash_blank=true) | map(attribute='key') | list == ['metadata.admin_token_hash']
+        quiet: true
+
     # ======================================================================
     # OS updates, dockerd's start, docker_tls files newer than it
     # ======================================================================

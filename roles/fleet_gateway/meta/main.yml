@@ -1,0 +1,15 @@
+---
+galaxy_info:
+  role_name: fleet_gateway
+  author: ComputeStacks
+  description: >-
+    The fleet gateway (cs-gateway) on the controller host: the mTLS endpoint
+    cs-agent nodes dial after enrollment. Runs as a host-network container
+    under systemd; never generates CA material.
+  license: MIT
+  min_ansible_version: "2.19"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - all
+dependencies: []

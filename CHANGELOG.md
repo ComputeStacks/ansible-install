@@ -1,5 +1,27 @@
 # Changelog
 
+## December 10, 2026
+
+* **Fleet channel provisioning (cs-agent 3.8.0, Phase 4).** New role
+  `fleet_gateway` runs the controller-side gateway; off by default
+  (`fleet_gateway_enabled`), so nothing changes until you turn it on. It needs
+  the inventory secret `fleet_ca_passphrase` and the CA ceremony run on the
+  controller first (the role stops and says so; it never creates CA material).
+  Port `fleet_gateway` 7443 is opened on the controller for every node, the
+  portal gets `FLEET_SOCKET` and the socket directory, and the controller's
+  docker `ca.pem` becomes a Vault-plus-fleet root bundle.
+* **Nodes enroll with `cs_agent_fleet_address`.** Set it (`<host>:7443`) and
+  `cs_agent` writes agent.yml's `fleet:` block, ships the fleet root to
+  `/etc/computestacks/fleet/root.pem` and enrolls the node when it has no
+  valid certificate. `playbooks/fleet-reenroll.yml` is the break-glass
+  re-enroll. Vault, Tailscale and the old admin path stay in place.
+* **Closing the old admin path, per node.** `cs_agent_admin_http: false`
+  renders an empty `metadata.admin_token_hash`; maintain-nodes' immutable-key
+  guard allows exactly that change.
+* **`docker_tls` leaves agent-managed certificates alone**: no issuance when
+  `/etc/docker/certs/ca.crt` is the `ComputeStacks Docker API CA`. Rollback:
+  `-e docker_tls_force_vault=true`.
+
 ## December 7, 2026
 
 * **cs-agent is no longer pinned.** `cs_agent_apt_version` is now `""` in

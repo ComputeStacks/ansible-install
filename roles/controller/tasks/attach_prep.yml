@@ -448,6 +448,30 @@
   when: controller_attach_env_lines | select('match', '^CS_PROXY_IPS_PATH=') | list | length == 0
   notify: Recreate the portal container
 
+# Fleet gateway socket. Same append-only rule: a FLEET_SOCKET already in the
+# file keeps its value. The socket directory is created here so the container
+# mount does not make it root-owned 0755 first (roles/fleet_gateway's tmpfiles
+# entry owns it afterwards, on the controller that runs the gateway).
+- name: Create the fleet gateway socket directory
+  ansible.builtin.file:
+    path: "{{ fleet_socket_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  when: fleet_gateway_enabled | bool
+
+- name: Append FLEET_SOCKET to the existing environment file
+  ansible.builtin.lineinfile:
+    path: "{{ controller_env_file }}"
+    line: "FLEET_SOCKET={{ fleet_socket }}"
+    insertafter: EOF
+    state: present
+  when:
+    - fleet_gateway_enabled | bool
+    - controller_attach_env_lines | select('match', '^FLEET_SOCKET=') | list | length == 0
+  notify: Recreate the portal container
+
 - name: Warn when the existing controller carries no NODE_ENROLLMENT_TOKEN of its own
   ansible.builtin.debug:
     msg: >-

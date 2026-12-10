@@ -44,13 +44,45 @@
       {{ (([docker_tls_common_name] + docker_tls_alt_names) | unique | map('regex_replace', '^', 'DNS:') | list)
          + (docker_tls_ip_sans | unique | map('regex_replace', '^', 'IP:') | list) }}
 
+# Once the agent manages this node's docker certificates (the fleet gateway's
+# Docker API CA signs them and the agent rotates them), ca.crt is that CA, not
+# Vault's, and this role leaves the files alone. `docker_tls_force_vault: true`
+# is the rollback: issue from Vault again; the Restart docker handler then
+# loads it.
+- name: Check for the docker CA file
+  ansible.builtin.stat:
+    path: "{{ docker_tls_ca_file }}"
+  register: docker_tls_ca_stat
+
+- name: Read the docker CA file
+  ansible.builtin.slurp:
+    src: "{{ docker_tls_ca_file }}"
+  register: docker_tls_ca_pem
+  when: docker_tls_ca_stat.stat.exists
+
+- name: Inspect the docker CA file
+  community.crypto.x509_certificate_info:
+    content: "{{ docker_tls_ca_pem.content | b64decode }}"
+  delegate_to: localhost
+  become: false
+  register: docker_tls_ca_info
+  when: docker_tls_ca_stat.stat.exists
+
+- name: Decide whether the agent manages this node's docker certificates
+  ansible.builtin.set_fact:
+    docker_tls_agent_managed: >-
+      {{ docker_tls_ca_stat.stat.exists
+         and (docker_tls_ca_info.subject.commonName | default('')) == docker_tls_agent_ca_common_name }}
+
 - name: Decide whether the docker daemon certificate must be issued
   ansible.builtin.set_fact:
     docker_tls_issue_required: >-
-      {{ not docker_tls_cert_stat.stat.exists
-         or ((docker_tls_cert_info.not_after | to_datetime('%Y%m%d%H%M%SZ') - now(true)).total_seconds()
-             < (docker_tls_renew_days | int * 86400))
-         or ((docker_tls_cert_info.subject_alt_name | default([], true) | sort) != (docker_tls_desired_sans | sort)) }}
+      {{ ((docker_tls_agent_managed | bool) and (docker_tls_force_vault | bool))
+         or (not (docker_tls_agent_managed | bool)
+             and (not docker_tls_cert_stat.stat.exists
+                  or ((docker_tls_cert_info.not_after | to_datetime('%Y%m%d%H%M%SZ') - now(true)).total_seconds()
+                      < (docker_tls_renew_days | int * 86400))
+                  or ((docker_tls_cert_info.subject_alt_name | default([], true) | sort) != (docker_tls_desired_sans | sort)))) }}
 
 # --check cannot preview the issuance itself: it reads and may unseal the
 # controller's vault and writes a key pair. It reports what a real run would

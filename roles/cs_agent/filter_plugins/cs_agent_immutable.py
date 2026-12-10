@@ -14,7 +14,12 @@ it takes the hold, to touch a node whose render would move any of these:
                              empty database and a node that has forgotten it
                              is in maintenance.
 * metadata.admin_token_hash  the controller's admin Bearer. A different hash
-                             locks the controller out of the node.
+                             locks the controller out of the node. The ONE
+                             allowed change is from a non-empty hash to ""
+                             (`allow_admin_hash_blank`, set when the node has
+                             `cs_agent_admin_http: false`): that deliberately
+                             closes the old admin path once the fleet channel
+                             carries the node.
 * metadata.listen_addr       the metadata front door customer containers and
                              the controller dial.
 * backups.key                the borg passphrase every existing repository on
@@ -84,12 +89,16 @@ def _digest(value):
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
-def immutable_changes(current, rendered, keys=None):
+def immutable_changes(current, rendered, keys=None, allow_admin_hash_blank=False):
     """[{key, change}] for every immutable key the render would change.
 
     `change` is `changed`, `added` (absent now, present in the render) or
     `removed`. Empty when the render leaves every one of them as it is.
     `current` and `rendered` are agent.yml texts (or already-parsed dicts).
+
+    `allow_admin_hash_blank` excuses exactly one change: metadata.admin_token_hash
+    going from a non-empty value to "". Every other change to that key (a
+    different hash, an added or removed key) is still reported.
     """
     cur = _load(current)
     new = _load(rendered)
@@ -98,6 +107,14 @@ def immutable_changes(current, rendered, keys=None):
         a = _digest(_get(cur, key))
         b = _digest(_get(new, key))
         if a == b:
+            continue
+        if (
+            allow_admin_hash_blank
+            and key == "metadata.admin_token_hash"
+            and b == _digest("")
+            and a is not None
+            and a != _digest("")
+        ):
             continue
         if a is None:
             change = "added"

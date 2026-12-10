@@ -244,6 +244,10 @@
     - acme_web                  # nginx TLS terminator + acme.sh, before the
                                 # portal: it owns 443 and proxies :3000
     - controller                # cstacks CLI, env file, portal container
+    - role: fleet_gateway       # cs-gateway container; needs the DB schema the
+                                # controller role loads. Off unless
+                                # fleet_gateway_enabled.
+      when: fleet_gateway_enabled | bool
 
 - name: Node docker TLS
   hosts: nodes

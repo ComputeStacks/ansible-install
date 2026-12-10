@@ -12,37 +12,43 @@
 # `--tags enroll` (the agent.yml render carries the same tag, so the fetched
 # hash is written out and the service restarted).
 #
-# Phase 4 of cs-agent replaces this one file with `cs-agent enroll`.
+# The fleet channel enrolls separately (fleet_enroll.yml); this hash path stays
+# until the old admin API is removed.
 
-- name: Read the node's agent token hash from the controller
-  ansible.builtin.command:
-    argv:
-      - "{{ cs_agent_enroll_command }}"
-      - runner
-      - "{{ cs_agent_enroll_query }}"
-  vars:
-    cs_agent_enroll_query: "{{ 'puts Node.find_by!(hostname: %q{' ~ hostname ~ '}).agent_token_hash' }}"
-  delegate_to: "{{ groups[cs_agent_controller_group] | first }}"
-  changed_when: false
-  # A read (`puts ... agent_token_hash`): safe to run in --check, and needed
-  # there -- without the hash the assert below fails and nothing after it,
-  # the agent.yml diff included, can be previewed.
-  check_mode: false
-  register: cs_agent_enroll_result
+# Skipped for a node with `cs_agent_admin_http: false`: its agent.yml renders an
+# empty hash, so reading one would only invite a converge to reopen the path.
+- name: Controller-side admin token hash (old admin path)
+  when: cs_agent_admin_http | bool
+  block:
+    - name: Read the node's agent token hash from the controller
+      ansible.builtin.command:
+        argv:
+          - "{{ cs_agent_enroll_command }}"
+          - runner
+          - "{{ cs_agent_enroll_query }}"
+      vars:
+        cs_agent_enroll_query: "{{ 'puts Node.find_by!(hostname: %q{' ~ hostname ~ '}).agent_token_hash' }}"
+      delegate_to: "{{ groups[cs_agent_controller_group] | first }}"
+      changed_when: false
+      # A read (`puts ... agent_token_hash`): safe to run in --check, and needed
+      # there -- without the hash the assert below fails and nothing after it,
+      # the agent.yml diff included, can be previewed.
+      check_mode: false
+      register: cs_agent_enroll_result
 
-- name: Assert the controller returned a usable agent token hash
-  ansible.builtin.assert:
-    that:
-      - cs_agent_enroll_result.stdout_lines | length > 0
-      - (cs_agent_enroll_result.stdout_lines | last | trim) is match('^[0-9a-f]{64}$')
-    fail_msg: >-
-      The controller did not return a 64-character hex agent token hash for
-      node '{{ hostname }}' — got {{ cs_agent_enroll_result.stdout | default('') | trim | truncate(120) }}.
-      Check that controller_seed has run and created the Node row, that the
-      hostname matches the seeded Node exactly, and that `cstacks runner`
-      works on {{ groups[cs_agent_controller_group] | first }}.
-    success_msg: "{{ hostname }}: agent token hash retrieved from the controller"
+    - name: Assert the controller returned a usable agent token hash
+      ansible.builtin.assert:
+        that:
+          - cs_agent_enroll_result.stdout_lines | length > 0
+          - (cs_agent_enroll_result.stdout_lines | last | trim) is match('^[0-9a-f]{64}$')
+        fail_msg: >-
+          The controller did not return a 64-character hex agent token hash for
+          node '{{ hostname }}' — got {{ cs_agent_enroll_result.stdout | default('') | trim | truncate(120) }}.
+          Check that controller_seed has run and created the Node row, that the
+          hostname matches the seeded Node exactly, and that `cstacks runner`
+          works on {{ groups[cs_agent_controller_group] | first }}.
+        success_msg: "{{ hostname }}: agent token hash retrieved from the controller"
 
-- name: Use the controller's agent token hash in agent.yml
-  ansible.builtin.set_fact:
-    cs_agent_admin_token_hash: "{{ cs_agent_enroll_result.stdout_lines | last | trim }}"
+    - name: Use the controller's agent token hash in agent.yml
+      ansible.builtin.set_fact:
+        cs_agent_admin_token_hash: "{{ cs_agent_enroll_result.stdout_lines | last | trim }}"

@@ -1,0 +1,9 @@
+---
+# The unit, the env file and the image are baked into the container at
+# creation, so every change is a full restart.
+- name: Restart fleet gateway
+  ansible.builtin.systemd_service:
+    name: "{{ fleet_gateway_service }}"
+    state: restarted
+    enabled: true
+    daemon_reload: true

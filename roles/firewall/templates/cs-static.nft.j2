@@ -169,6 +169,11 @@ table inet {{ firewall_table }} {
         tcp dport { {{ ports.controller_http }}, {{ ports.controller_https }} } accept    comment "portal + ACME HTTP-01"
         # node haproxy -> controller ACME backend (region.acme_server).
 {{ accept_from(groups['nodes'] | default([]), 'tcp dport ' ~ ports.controller_acme_backend ~ ' accept') }}
+{% if fleet_gateway_enabled | default(false) | bool %}
+        # node cs-agent -> fleet gateway (mTLS; roles/fleet_gateway). Nodes
+        # dial from primary_ip or public_ip, so both are accepted.
+{{ accept_from(groups['nodes'] | default([]), 'tcp dport ' ~ ports.fleet_gateway ~ ' accept') }}
+{% endif %}
 {% endif %}
 {% if 'metrics' in group_names %}
 

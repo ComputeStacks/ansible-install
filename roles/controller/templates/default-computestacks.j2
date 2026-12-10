@@ -60,3 +60,10 @@ RUBY_YJIT_ENABLE={{ controller_ruby_yjit_enable }}
 
 # --- bug reporting (empty disables) ---------------------------------------
 SENTRY_DSN={{ controller_sentry_dsn }}
+{% if fleet_gateway_enabled | bool %}
+
+# --- fleet gateway --------------------------------------------------------
+# The unix socket the portal reaches cs-gateway on (roles/fleet_gateway).
+# cstacks mounts its directory into the container at the same path.
+FLEET_SOCKET={{ fleet_socket }}
+{% endif %}

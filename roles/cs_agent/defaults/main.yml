@@ -236,3 +236,29 @@ cs_agent_mariadb_long_queries_timeout: 20
 cs_agent_controller_group: controller
 # The cstacks CLI (roles/controller) runs this inside the portal container.
 cs_agent_enroll_command: cstacks
+
+# --- fleet channel (cs-agent 3.8.0+, Phase 4) ------------------------------
+# The node dials the controller's gateway over mTLS. Empty address = fleet
+# disabled: no agent.yml block, no root certificate, no enrollment.
+# Format "<host>:<port>"; the port is cs_ports.fleet_gateway.
+cs_agent_fleet_address: ""
+# TLS server name checked against the gateway certificate; defaults to the
+# host part of the address (it must be one of the gateway's
+# FLEET_SERVER_NAMES, roles/fleet_gateway).
+cs_agent_fleet_server_name: "{{ cs_agent_fleet_address | regex_replace(':[0-9]+$', '') }}"
+cs_agent_fleet_dir: /etc/computestacks/fleet
+cs_agent_fleet_root: "{{ cs_agent_fleet_dir }}/root.pem"
+cs_agent_fleet_cert: "{{ cs_agent_fleet_dir }}/cert.pem"
+# Enroll again when the node certificate has less than this long to live.
+cs_agent_fleet_renew_seconds: 86400
+# Break-glass (playbooks/fleet-reenroll.yml): enroll even when a valid
+# certificate exists.
+fleet_force_reenroll: false
+
+# --- the old admin path ----------------------------------------------------
+# true (default): agent.yml carries metadata.admin_token_hash and the
+# controller reaches the node's :8500 admin API with that Bearer. false: the
+# hash renders empty and the old path is closed. Set false per node only once
+# the fleet channel has carried it (cs-agent Phase 4 rollout); the
+# immutable-key guard allows exactly that change.
+cs_agent_admin_http: true

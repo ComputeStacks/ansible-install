@@ -51,7 +51,15 @@ metadata:
   # Port 8500 is baked into customer containers via metadata.internal:8500 and
   # cannot move; only the bind address varies (see defaults/main.yml).
   listen_addr: "{{ cs_agent_listen_addr | trim }}"
-  admin_token_hash: "{{ cs_agent_admin_token_hash }}"
+  admin_token_hash: "{{ cs_agent_admin_token_hash if (cs_agent_admin_http | bool) else '' }}"
+
+{% if cs_agent_fleet_address | length > 0 %}
+fleet:
+  address: "{{ cs_agent_fleet_address }}"
+  server_name: "{{ cs_agent_fleet_server_name }}"
+  dir: {{ cs_agent_fleet_dir }}
+  root: {{ cs_agent_fleet_root }}
+{% endif %}
 
 queue:
   numworkers: {{ cs_agent_queue_numworkers | int }}

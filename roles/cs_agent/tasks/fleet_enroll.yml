@@ -1,0 +1,74 @@
+---
+# Enroll this node on the fleet channel: mint a one-time token on the
+# controller, then `cs-agent enroll --token ...` on the node, which writes
+# key.pem / cert.pem into cs_agent_fleet_dir. Idempotent: skipped while a
+# certificate exists with more than cs_agent_fleet_renew_seconds left, unless
+# fleet_force_reenroll is true (playbooks/fleet-reenroll.yml). Included only
+# when cs_agent_fleet_address is set; tagged `enroll`.
+- name: Check for an existing fleet certificate
+  ansible.builtin.stat:
+    path: "{{ cs_agent_fleet_cert }}"
+  register: cs_agent_fleet_cert_stat
+
+- name: Check the fleet certificate is not about to expire
+  ansible.builtin.command:
+    argv:
+      - openssl
+      - x509
+      - -noout
+      - -checkend
+      - "{{ cs_agent_fleet_renew_seconds | int }}"
+      - -in
+      - "{{ cs_agent_fleet_cert }}"
+  register: cs_agent_fleet_cert_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: cs_agent_fleet_cert_stat.stat.exists
+
+- name: Decide whether this node must enroll
+  ansible.builtin.set_fact:
+    cs_agent_fleet_enroll_needed: >-
+      {{ (fleet_force_reenroll | bool)
+         or not cs_agent_fleet_cert_stat.stat.exists
+         or (cs_agent_fleet_cert_check.rc | default(1)) != 0 }}
+
+- name: Enroll on the fleet channel
+  when:
+    - cs_agent_fleet_enroll_needed | bool
+    - not ansible_check_mode
+  block:
+    - name: Mint a one-time enrollment token on the controller
+      ansible.builtin.command:
+        argv:
+          - "{{ cs_agent_enroll_command }}"
+          - runner
+          - "puts Fleet::EnrollmentToken.mint_for_hostname!(\"{{ hostname }}\")"
+      delegate_to: "{{ groups[cs_agent_controller_group] | first }}"
+      register: cs_agent_fleet_token
+      changed_when: false
+      no_log: true
+
+    - name: Assert the controller returned a token
+      ansible.builtin.assert:
+        that:
+          - cs_agent_fleet_token.stdout_lines | length > 0
+          - (cs_agent_fleet_token.stdout_lines | last | trim) | length > 0
+        fail_msg: >-
+          The controller returned no enrollment token for node '{{ hostname }}'.
+          Check that controller_seed created the Node row, that the hostname
+          matches it exactly, and that the controller release carries
+          Fleet::EnrollmentToken.
+      no_log: true
+
+    - name: Run cs-agent enroll
+      ansible.builtin.command:
+        argv:
+          - cs-agent
+          - enroll
+          - --token
+          - "{{ cs_agent_fleet_token.stdout_lines | last | trim }}"
+      register: cs_agent_fleet_enroll_run
+      changed_when: true
+      no_log: true
+      notify: Restart cs-agent

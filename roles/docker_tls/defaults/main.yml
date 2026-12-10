@@ -50,3 +50,9 @@ docker_tls_dockremap_uid: 1001
 # maintenance hold and only with the tenant containers stopped. False
 # everywhere else, which keeps site.yml and add-region.yml as they were.
 docker_tls_restart_deferred: false
+
+# The agent-managed docker certificates (cs-agent Phase 4) chain to a CA with
+# this subject CN. When ca.crt is that CA the role issues nothing, unless
+# docker_tls_force_vault is true (rollback: re-issue from Vault, restart docker).
+docker_tls_agent_ca_common_name: "ComputeStacks Docker API CA"
+docker_tls_force_vault: false

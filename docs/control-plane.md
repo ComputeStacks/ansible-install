@@ -28,6 +28,8 @@ manifest variable, never by value.
 | 14 | node fluentd → loki (write) | metrics host | `metrics_loki` TLS | basic auth | Container log shipping. |
 | 18 | internet → registry | registry public | 443 + `tenant_port_begin`–`tenant_port_end` | registry auth | Tenant registries. |
 | 19 | controller → registry | registry host | `ssh` (the dialed host's `ssh_port`) | controller app key | `DockerSSH` container management. |
+| 20 | node cs-agent → controller fleet gateway | controller `primary_ip` or `public_ip` (`cs_agent_fleet_address`) | `fleet_gateway` mTLS | fleet-CA node certificate (one-time enrollment token at first contact) | cs-agent 3.8.0+; only when `fleet_gateway_enabled`. Runs beside #2/#3 until they are retired. |
+| 21 | portal → fleet gateway | same host | `fleet_socket` unix socket (`/run/computestacks/fleet/gateway.sock`) | socket directory mode 0750, root | The directory is bind-mounted into the portal container at the same path. |
 
 Every port named above resolves through `cs_ports` in `ports.yml`. No role or
 template writes a literal port number (`docs/contracts.md` rule 5), and the

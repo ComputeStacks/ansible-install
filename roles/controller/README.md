@@ -28,6 +28,15 @@ It does **not** own the manifest or the seeding step — `controller_seed`
 renders the manifest and calls `cstacks seed`. It does not own the
 TLS terminator either; `acme_web` runs before it in `playbooks/site.yml`.
 
+## Fleet gateway wiring
+
+When `fleet_gateway_enabled` is true the environment file gains
+`FLEET_SOCKET` (appended, never rewritten, in attach mode), `cstacks` passes
+it to the portal and bind-mounts the socket's directory
+(`/run/computestacks/fleet`) at the same path, and `roles/fleet_gateway` runs
+the gateway that listens on it. The fleet Docker client certificate then
+appears in the portal at `/root/.docker/fleet/`.
+
 ## What it does, in order (`tasks/main.yml`)
 
 1. Asserts the image is `repo` + a non-floating tag, that the immutable

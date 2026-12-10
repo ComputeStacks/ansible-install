@@ -18,6 +18,14 @@ reach the existing controller's vault (unseal if sealed, read the CA).
 **Requires:** `geerlingguy.docker` and `docker_config` on the controller
 (the "Docker hosts" play).
 
+## Fleet root bundle
+
+With `fleet_gateway_enabled` and a fleet root at `{{ fleet_ca_dir }}/root.pem`
+(`roles/fleet_gateway`), the controller's docker `ca.pem` is rewritten as the
+Vault root followed by the fleet root, so the portal trusts nodes on either
+CA. The Vault root is the first certificate already in the file; the write is
+idempotent.
+
 ## Purpose
 
 Runs the `vault-bootstrap` container on the controller and owns the

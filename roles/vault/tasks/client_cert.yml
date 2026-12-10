@@ -83,3 +83,38 @@
         group: root
         mode: "0600"
       no_log: true
+
+# The controller's docker `ca.pem` is a BUNDLE once the fleet CA exists: the
+# Vault root (which still signs nodes not yet migrated) followed by the fleet
+# root (which signs the agent-issued daemon certificates). The Vault root is
+# whatever the file's first certificate already is, so this is idempotent and
+# needs no second copy of it. Skipped until the fleet root exists
+# (roles/fleet_gateway; the CA ceremony) and when the fleet is not enabled.
+- name: Check for the fleet root certificate
+  ansible.builtin.stat:
+    path: "{{ fleet_ca_dir }}/root.pem"
+  register: vault_fleet_root_stat
+  when: fleet_gateway_enabled | bool
+
+- name: Build the controller docker ca.pem bundle
+  when:
+    - fleet_gateway_enabled | bool
+    - vault_fleet_root_stat.stat.exists
+  block:
+    - name: Read the controller docker ca.pem
+      ansible.builtin.slurp:
+        src: "{{ vault_docker_certs_path }}/ca.pem"
+      register: vault_ca_pem_current
+
+    - name: Read the fleet root certificate
+      ansible.builtin.slurp:
+        src: "{{ fleet_ca_dir }}/root.pem"
+      register: vault_fleet_root_pem
+
+    - name: Write the Vault root plus fleet root bundle
+      ansible.builtin.copy:
+        content: "{{ [vault_ca_pem_current.content | b64decode | regex_search('-----BEGIN CERTIFICATE-----[^-]+-----END CERTIFICATE-----') | trim, vault_fleet_root_pem.content | b64decode | trim] | join('\n') }}\n"
+        dest: "{{ vault_docker_certs_path }}/ca.pem"
+        owner: root
+        group: root
+        mode: "0644"

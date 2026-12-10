@@ -140,6 +140,11 @@
   when: cs_agent_prehold_token_hash | default('') | length > 0
   tags: [enroll]
 
+- name: Install the fleet root certificate
+  ansible.builtin.include_tasks: fleet_root.yml
+  when: cs_agent_fleet_address | length > 0
+  tags: [enroll]
+
 # no_log because agent.yml carries `backups.key` (the borg repository
 # passphrase for the whole fleet) and the admin token hash. Without it a
 # `--diff` run prints both to the terminal and into any log the operator is
@@ -162,3 +167,10 @@
     state: started
     enabled: true
     daemon_reload: true
+
+# After the unit is up so `cs-agent enroll` finds agent.yml (with its fleet
+# block) and the root certificate in place.
+- name: Enroll on the fleet channel
+  ansible.builtin.include_tasks: fleet_enroll.yml
+  when: cs_agent_fleet_address | length > 0
+  tags: [enroll]

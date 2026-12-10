@@ -28,4 +28,5 @@ cs_ports:
   tenant_port_begin: 10000        # published container ports (nodes AND registry host)
   tenant_port_end: 50000
   postgres: 5432                  # controller-local; ns follower -> primary replication
+  fleet_gateway: 7443             # node cs-agent -> controller cs-gateway (mTLS, fleet-CA issued)
   redis: 6379                     # loopback ONLY — never exposed, no auth path exists

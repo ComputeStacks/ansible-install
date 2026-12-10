@@ -1,0 +1,28 @@
+---
+# Ship the fleet root certificate to the node, from the controller's
+# fleet_ca_dir. Public material (0644); the CA keys never leave the
+# controller. Included only when cs_agent_fleet_address is set.
+- name: Read the fleet root certificate from the controller
+  ansible.builtin.slurp:
+    src: "{{ fleet_ca_dir }}/root.pem"
+  delegate_to: "{{ groups[cs_agent_controller_group] | first }}"
+  register: cs_agent_fleet_root_pem
+  # A read: needed in --check too, so the diff can be previewed.
+  check_mode: false
+
+- name: Create the fleet directory
+  ansible.builtin.file:
+    path: "{{ cs_agent_fleet_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install the fleet root certificate
+  ansible.builtin.copy:
+    content: "{{ cs_agent_fleet_root_pem.content | b64decode }}"
+    dest: "{{ cs_agent_fleet_root }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart cs-agent

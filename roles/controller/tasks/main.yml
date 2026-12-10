@@ -263,6 +263,17 @@
   notify: Recreate the portal container
   when: not (existing_env | default(false))
 
+# Created before the portal starts so the bind mount does not make it first.
+# roles/fleet_gateway's tmpfiles entry recreates it at every boot.
+- name: Create the fleet gateway socket directory
+  ansible.builtin.file:
+    path: "{{ fleet_socket_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0750"
+  when: fleet_gateway_enabled | bool
+
 - name: Create the peer-auth postgres superuser and its database
   ansible.builtin.include_tasks: postgres.yml
 

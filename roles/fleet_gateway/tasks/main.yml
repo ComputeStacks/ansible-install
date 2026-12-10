@@ -1,0 +1,112 @@
+---
+# The fleet gateway on the controller. Whole role gated on
+# fleet_gateway_enabled. See README.md.
+- name: Fleet gateway
+  when: fleet_gateway_enabled | bool
+  block:
+    - name: Assert the fleet CA passphrase is set
+      ansible.builtin.assert:
+        that:
+          - (fleet_ca_passphrase | default('')) | length > 0
+        fail_msg: >-
+          fleet_gateway_enabled is true but the inventory secret
+          `fleet_ca_passphrase` is empty or unset. It is the passphrase the
+          CA ceremony encrypted the *.key.age files with; put it in the
+          vaulted secrets file. This role never generates it.
+      no_log: true
+
+    - name: Assert the gateway has server names to certify
+      ansible.builtin.assert:
+        that:
+          - fleet_gateway_server_names | length > 0
+        fail_msg: >-
+          No FLEET_SERVER_NAMES: set primary_ip / public_ip on the controller
+          or fleet_gateway_extra_server_names.
+
+    - name: Create the fleet directories
+      ansible.builtin.file:
+        path: "{{ item.path }}"
+        state: directory
+        owner: root
+        group: root
+        mode: "{{ item.mode }}"
+      loop:
+        - {path: "{{ fleet_ca_dir }}", mode: "0700"}
+        - {path: "{{ fleet_gateway_docker_client_dir }}", mode: "0700"}
+      loop_control:
+        label: "{{ item.path }}"
+
+    # /run is tmpfs: the socket directory has to be recreated at every boot,
+    # before the gateway or the portal start.
+    - name: Install the tmpfiles entry for the gateway socket directory
+      ansible.builtin.copy:
+        dest: "{{ fleet_gateway_tmpfiles_file }}"
+        content: |
+          d {{ fleet_socket_dir }} 0750 root root -
+        owner: root
+        group: root
+        mode: "0644"
+      register: fleet_gateway_tmpfiles
+
+    - name: Create the gateway socket directory now
+      ansible.builtin.command:
+        argv:
+          - systemd-tmpfiles
+          - --create
+          - "{{ fleet_gateway_tmpfiles_file }}"
+      changed_when: fleet_gateway_tmpfiles is changed
+
+    - name: Pull the gateway image
+      community.docker.docker_image_pull:
+        name: "{{ fleet_gateway_image_repo }}:{{ fleet_gateway_version }}"
+        pull: not_present
+      notify: Restart fleet gateway
+
+    - name: Render the gateway environment file
+      ansible.builtin.template:
+        src: default-computestacks-gateway.j2
+        dest: "{{ fleet_gateway_env_file }}"
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+      notify: Restart fleet gateway
+
+    - name: Render the gateway systemd unit
+      ansible.builtin.template:
+        src: computestacks-gateway.service.j2
+        dest: "/etc/systemd/system/{{ fleet_gateway_service }}.service"
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart fleet gateway
+
+    # The CA is made by the ceremony, never here: the gateway cannot start
+    # without it, so stop with the instruction instead of a crash-looping unit.
+    - name: Check for the fleet CA material
+      ansible.builtin.stat:
+        path: "{{ fleet_ca_dir }}/{{ item }}"
+      loop: "{{ fleet_gateway_ca_files }}"
+      register: fleet_gateway_ca_stat
+
+    - name: Assert the fleet CA ceremony has been run
+      ansible.builtin.assert:
+        that:
+          - fleet_gateway_ca_stat.results | map(attribute='stat.exists') | min
+        fail_msg: >-
+          {{ fleet_ca_dir }} on {{ inventory_hostname }} is missing
+          {{ fleet_gateway_ca_stat.results | rejectattr('stat.exists') | map(attribute='item') | join(', ') }}.
+          Run the fleet CA ceremony on the controller (see the cs-agent
+          documentation for `cs-gateway ca init`; this role never creates CA
+          material), then run this play again. The units are installed and
+          the gateway is not started.
+
+    - name: Flush gateway changes before ensuring it runs
+      ansible.builtin.meta: flush_handlers
+
+    - name: Ensure the gateway is enabled and running
+      ansible.builtin.systemd_service:
+        name: "{{ fleet_gateway_service }}"
+        state: started
+        enabled: true
+        daemon_reload: true

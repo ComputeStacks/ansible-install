@@ -1,0 +1,37 @@
+{{ ansible_managed | comment }}
+[Unit]
+Description=ComputeStacks fleet gateway
+Requires=docker.service
+After=docker.service postgresql.service
+DefaultDependencies=no
+
+[Service]
+Type=simple
+ExecStartPre=-/usr/bin/env sh -c '/usr/bin/env docker kill {{ fleet_gateway_container_name }} 2>/dev/null'
+ExecStartPre=-/usr/bin/env sh -c '/usr/bin/env docker rm {{ fleet_gateway_container_name }} 2>/dev/null'
+
+# --network=host, and deliberately NO -p/--publish: a published port is DNAT'd
+# in PREROUTING and never traverses the nftables input chain, which would make
+# the firewall's accept for {{ cs_ports.fleet_gateway }} decorative. Host
+# networking is also how the gateway reaches the loopback-bound database.
+# The CA directory is mounted at the path FLEET_CA_DIR names; the socket
+# directory at the same path on both sides, as in the portal.
+ExecStart=/usr/bin/env docker run --rm --name {{ fleet_gateway_container_name }} \
+      --log-driver=journald \
+      --network=host \
+      --label com.computestacks.role=system \
+      --env-file {{ fleet_gateway_env_file }} \
+      -v {{ fleet_ca_dir }}:/etc/computestacks/fleet-ca \
+      -v {{ fleet_socket_dir }}:{{ fleet_socket_dir }} \
+      -v {{ fleet_gateway_docker_client_dir }}:{{ fleet_gateway_docker_client_dir }} \
+      {{ fleet_gateway_image_repo }}:{{ fleet_gateway_version }} serve
+
+ExecStop=-/usr/bin/env sh -c '/usr/bin/env docker kill {{ fleet_gateway_container_name }} 2>/dev/null'
+ExecStop=-/usr/bin/env sh -c '/usr/bin/env docker rm {{ fleet_gateway_container_name }} 2>/dev/null'
+Restart=always
+RestartSec=30
+SyslogIdentifier={{ fleet_gateway_service }}
+
+[Install]
+WantedBy=multi-user.target
+WantedBy=docker.service

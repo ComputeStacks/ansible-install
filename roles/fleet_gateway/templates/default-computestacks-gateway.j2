@@ -1,0 +1,15 @@
+{{ ansible_managed | comment }}
+#
+# cs-gateway environment, read by computestacks-gateway.service (--env-file).
+# Docker's env-file format: no quoting, no `export`.
+# FLEET_CA_PASSPHRASE unlocks the *.key.age files in FLEET_CA_DIR.
+
+DATABASE_URL=postgresql://{{ fleet_gateway_postgres_user }}:{{ postgres_password }}@{{ fleet_gateway_postgres_host }}/{{ fleet_gateway_postgres_database }}?pool={{ fleet_gateway_postgres_pool }}
+FLEET_LISTEN={{ fleet_gateway_listen }}
+FLEET_SERVER_NAMES={{ fleet_gateway_server_names | join(',') }}
+FLEET_CA_DIR=/etc/computestacks/fleet-ca
+FLEET_CA_PASSPHRASE={{ fleet_ca_passphrase }}
+FLEET_SOCKET={{ fleet_socket }}
+FLEET_DOCKER_CLIENT_DIR={{ fleet_gateway_docker_client_dir }}
+FLEET_DOCKER_PACE={{ fleet_gateway_docker_pace }}
+FLEET_LOG_LEVEL={{ fleet_gateway_log_level }}

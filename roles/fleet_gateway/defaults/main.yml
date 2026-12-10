@@ -1,0 +1,43 @@
+---
+# Fleet gateway (cs-gateway). The whole role is gated on `fleet_gateway_enabled`
+# (playbooks/group_vars/all/fleet.yml, default false); fleet_ca_dir, fleet_socket
+# and fleet_socket_dir live there too because other roles read them. The image
+# pin (fleet_gateway_image_repo / fleet_gateway_version) is in versions.yml.
+
+fleet_gateway_service: computestacks-gateway
+fleet_gateway_container_name: cs-gateway
+fleet_gateway_env_file: /etc/default/computestacks-gateway
+fleet_gateway_tmpfiles_file: /etc/tmpfiles.d/computestacks-fleet.conf
+
+# Listen address inside the host network namespace. The port is cs_ports.
+fleet_gateway_listen: ":{{ cs_ports.fleet_gateway }}"
+
+# DNS names / IPs nodes dial, written into the gateway's server certificate.
+# Default: this controller's two inventory addresses. Add the controller's DNS
+# name here when nodes dial a name (cs_agent_fleet_address / server_name).
+fleet_gateway_extra_server_names: []
+fleet_gateway_server_names: >-
+  {{ ([primary_ip | default(''), public_ip | default('')] + fleet_gateway_extra_server_names)
+     | reject('equalto', '') | unique | list }}
+
+# Controller database the gateway reads and writes (same one the portal uses).
+fleet_gateway_postgres_user: computestacks
+fleet_gateway_postgres_database: cloudportal
+fleet_gateway_postgres_host: 127.0.0.1
+fleet_gateway_postgres_pool: 10
+
+# Where the gateway writes the Docker client certificate the portal uses for
+# the node docker API (bind-mounted at /root/.docker/fleet in the portal).
+fleet_gateway_docker_client_dir: /etc/computestacks/certificates/docker/fleet
+
+# How often the gateway paces docker certificate migration across nodes.
+fleet_gateway_docker_pace: 10m
+fleet_gateway_log_level: info
+
+# The CA files the ceremony must have produced in fleet_ca_dir.
+fleet_gateway_ca_files:
+  - root.pem
+  - node-ca.pem
+  - node-ca.key.age
+  - docker-ca.pem
+  - docker-ca.key.age

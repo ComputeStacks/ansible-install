@@ -12,6 +12,7 @@ exists once the controller has a `Node` row for this hostname
 | Runs in | Play | Hosts |
 | --- | --- | --- |
 | `site.yml` | "Node agents (requires seeded Node rows)" | `nodes` |
+| `fleet-reenroll.yml` (`tasks_from: fleet_enroll`) | "Re-enroll nodes on the fleet channel" | `nodes` |
 | `add-region.yml` | "New node agent (requires the seeded Node row)" | `nodes` (the new node) |
 | `maintain-nodes.yml` (via `node_upgrade` `tasks_from: maintain`) | "Maintain the nodes, one at a time" | `maintain_node_targets` (live nodes, inside a maintenance hold) |
 | `maintain-nodes.yml` (`tasks_from: immutable_check`, via `node_upgrade`) | "Preflight every targeted node", and again per node before its hold | `maintain_node_targets` |
@@ -278,6 +279,31 @@ and the controller loses the node.
 Phase 4 of cs-agent replaces `tasks/enroll.yml` with `cs-agent enroll`; nothing
 else in this role changes.
 
+## Fleet channel and `cs_agent_admin_http` (cs-agent 3.8.0+)
+
+Set `cs_agent_fleet_address` (`<host>:<cs_ports.fleet_gateway>`) to put the
+node on the fleet channel; empty (the default) leaves it off and changes
+nothing. The role then
+
+* renders agent.yml's `fleet:` block (`address`, `server_name` — default the
+  host part of the address, `dir` `/etc/computestacks/fleet`, `root`);
+* copies the controller's `{{ fleet_ca_dir }}/root.pem` to
+  `/etc/computestacks/fleet/root.pem` (0644, directory 0755);
+* runs `tasks/fleet_enroll.yml` (tag `enroll`): unless
+  `/etc/computestacks/fleet/cert.pem` exists with more than a day left
+  (`openssl x509 -checkend`), mints a one-time token on the controller
+  (`cstacks runner 'puts Fleet::EnrollmentToken.mint_for_hostname!("<hostname>")'`)
+  and runs `cs-agent enroll --token ...` on the node (both `no_log`), then
+  restarts the agent. `fleet_force_reenroll: true` enrolls regardless
+  (`playbooks/fleet-reenroll.yml`, break-glass).
+
+The old admin token hash stays until the fleet is flipped. `cs_agent_admin_http:
+false` (per node, after it has run on the fleet channel for a while) renders
+`metadata.admin_token_hash: ""`, closing the old `:8500` admin path, and skips
+`enroll.yml`'s hash read so a converge cannot reopen it. maintain-nodes'
+immutable-key guard allows exactly that change (non-empty hash to empty) and
+refuses every other change to the key.
+
 ## agent.yml schema notes
 
 The schema is cs-agent's `config/config.go`, **not** the upstream
@@ -309,6 +335,10 @@ containers.
 | `cs_agent_allow_downgrade` | `true` | Let a pinned install move the agent to an older version. `maintain-nodes.yml` passes `false`. |
 | `cs_agent_apt_repo` / `cs_agent_apt_key_url` | versions.yml | Repository and signing key. |
 | `cs_agent_listen_addr` | derived | Metadata front-door bind address (see above). |
+| `cs_agent_admin_http` | `true` | `false` renders an empty `metadata.admin_token_hash` and skips the controller hash read (closes the old admin path). |
+| `cs_agent_fleet_address` / `cs_agent_fleet_server_name` | `""` / host part of the address | Fleet channel endpoint; empty address disables the channel, the root cert copy and enrollment. |
+| `cs_agent_fleet_dir` / `cs_agent_fleet_root` | `/etc/computestacks/fleet` / `<dir>/root.pem` | Where the agent keeps its fleet key, certificate and the root. |
+| `fleet_force_reenroll` | `false` | Enroll even with a valid certificate (`playbooks/fleet-reenroll.yml`). |
 | `cs_agent_admin_token_hash` | `""` | Filled by enrollment; pre-seeded from the existing file. |
 | `cs_agent_backup_configured` | derived | True when this node's site has a backup host (`cs_site in cs_site_backup_hosts`). Gates every borg task and the `backups.borg` block in `agent.yml`. |
 | `cs_agent_backup_hosts_in_site` | derived | Backup hosts declaring this node's site, as a raw list. Only the backstop assert reads it. |

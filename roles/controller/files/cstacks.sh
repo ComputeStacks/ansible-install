@@ -47,6 +47,7 @@ fi
 : "${QUEUE_LE:=2}"
 : "${SENTRY_DSN:=}"
 : "${NODE_ENROLLMENT_TOKEN:=}"
+: "${FLEET_SOCKET:=}"
 : "${MALLOC_CONF:=dirty_decay_ms:1000,narenas:2,background_thread:true,stats_print:false}"
 : "${RUBY_YJIT_ENABLE:=1}"
 
@@ -124,6 +125,10 @@ build_env_args()
     -e "MALLOC_CONF=$MALLOC_CONF"
     -e "RUBY_YJIT_ENABLE=$RUBY_YJIT_ENABLE"
   )
+  # Fleet gateway socket (roles/fleet_gateway); absent = fleet disabled.
+  if [ -n "$FLEET_SOCKET" ]; then
+    ENV_ARGS+=(-e "FLEET_SOCKET=$FLEET_SOCKET")
+  fi
 }
 
 # Consul is gone from the stack, so v1's /root/.consul mount is not carried
@@ -136,6 +141,10 @@ build_mount_args()
     -v "${CS_SSH_KEYS_PATH}:/usr/src/app/lib/ssh"
     -v "${CS_PROXY_IPS_PATH}:/usr/src/app/lib/proxy_ips"
   )
+  # The gateway socket's directory, at the same path inside the container.
+  if [ -n "$FLEET_SOCKET" ]; then
+    MOUNT_ARGS+=(-v "$(dirname "$FLEET_SOCKET"):$(dirname "$FLEET_SOCKET")")
+  fi
 }
 
 container_exists()
