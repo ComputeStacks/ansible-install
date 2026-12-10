@@ -31,6 +31,8 @@ manifest variable, never by value.
 | 20 | node cs-agent → controller fleet gateway | controller `primary_ip` or `public_ip` (`cs_agent_fleet_address`) | `fleet_gateway` mTLS | fleet-CA node certificate (one-time enrollment token at first contact) | cs-agent 3.8.0+; only when `fleet_gateway_enabled`. Runs beside #2/#3 until they are retired. |
 | 21 | portal → fleet gateway | same host | `fleet_socket` unix socket (`/run/computestacks/fleet/gateway.sock`) | socket directory mode 0750, root | The directory is bind-mounted into the portal container at the same path. |
 
+Rows 20 and 21 are set up by [`docs/fleet-ca.md`](fleet-ca.md) (the CA ceremony) and moved onto per node by [`docs/fleet-rollout.md`](fleet-rollout.md).
+
 Every port named above resolves through `cs_ports` in `ports.yml`. No role or
 template writes a literal port number (`docs/contracts.md` rule 5), and the
 firewall opens exactly the rows that apply to a host's groups.

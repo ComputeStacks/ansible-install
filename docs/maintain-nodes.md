@@ -13,6 +13,10 @@ It is the way to change a live node. `site.yml` and `add-region.yml` stay the
 way to build one: on a live node they deliberately skip docker's packages
 and the reboot, and they restart dockerd when a docker certificate changes.
 
+Moving nodes onto the fleet channel (enrollment, flipping the control
+transport, agent-managed docker certificates) is a staged rollout with its own
+runbook: [`fleet-rollout.md`](fleet-rollout.md).
+
 ## Customer impact
 
 **Every node the run touches goes into maintenance for its turn**, whether or

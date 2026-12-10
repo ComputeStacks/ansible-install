@@ -18,6 +18,8 @@
 * **Closing the old admin path, per node.** `cs_agent_admin_http: false`
   renders an empty `metadata.admin_token_hash`; maintain-nodes' immutable-key
   guard allows exactly that change.
+* **Runbooks:** `docs/fleet-ca.md` (CA ceremony, rotation, compromise) and
+  `docs/fleet-rollout.md` (per-node rollout, rollback, alerts).
 * **`docker_tls` leaves agent-managed certificates alone**: no issuance when
   `/etc/docker/certs/ca.crt` is the `ComputeStacks Docker API CA`. Rollback:
   `-e docker_tls_force_vault=true`.
