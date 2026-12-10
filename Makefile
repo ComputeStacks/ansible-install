@@ -205,6 +205,7 @@ check:
 	$(ANSIBLE_PLAYBOOK) --syntax-check -i inventories/example playbooks/upgrade-docker.yml
 	$(ANSIBLE_PLAYBOOK) --syntax-check -i inventories/example playbooks/maintain-nodes.yml
 	$(ANSIBLE_PLAYBOOK) --syntax-check -i inventories/example playbooks/firewall.yml
+	$(ANSIBLE_PLAYBOOK) --syntax-check -i inventories/example playbooks/fleet-reenroll.yml
 	$(ANSIBLE_PLAYBOOK) --syntax-check -i inventories/example tests/roles.yml
 	$(ANSIBLE_PLAYBOOK) --syntax-check -i tests/fixtures/single-site playbooks/site.yml
 	@$(ANSIBLE_INVENTORY) -i inventories/example --graph | grep -q '@region_' || { \
