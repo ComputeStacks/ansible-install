@@ -93,9 +93,10 @@ cadvisor_image: "ghcr.io/google/cadvisor:v0.60.5"
 # Fleet gateway (cs-gateway), the controller-side endpoint cs-agent nodes dial
 # over mTLS (cs-agent Phase 4). One version with the agent; published as
 # ghcr.io/computestacks/fleet-gateway:<version> by the cs-agent release
-# (v3.8.0, 2026-12-10 plan). Only used when `fleet_gateway_enabled` is true.
+# (verified 2026-12-11: v3.8.1 tag on ghcr). Only used when
+# `fleet_gateway_enabled` is true.
 fleet_gateway_image_repo: "ghcr.io/computestacks/fleet-gateway"
-fleet_gateway_version: "3.8.0"
+fleet_gateway_version: "3.8.1"
 
 # Infra containers
 # Verified 2026-08-28: latest 1.x release line; hashicorp/vault:1.21.4

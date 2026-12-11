@@ -1,5 +1,12 @@
 # Changelog
 
+## December 11, 2026
+
+* **cs-agent and fleet gateway 3.8.1.** `fleet_gateway_version` is 3.8.1; nodes
+  pick up cs-agent 3.8.1 from the apt `stable` suite on their next converge.
+  The patch restores the agent's admin `GET` for its databases, which the
+  controller still reads.
+
 ## December 10, 2026
 
 * **Closing the old admin path is guarded.** A run with
