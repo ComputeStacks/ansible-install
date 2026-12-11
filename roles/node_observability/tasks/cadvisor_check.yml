@@ -7,8 +7,8 @@
       - >-
         node_observability_cadvisor_metrics
         | difference(node_observability_cadvisor_metric_groups) | length == 0
-      - node_observability_cadvisor_housekeeping_interval is match('^[0-9]+(ms|s|m)$')
-      - node_observability_cadvisor_max_housekeeping_interval is match('^[0-9]+(ms|s|m)$')
+      - node_observability_cadvisor_housekeeping_interval | string is match('^[0-9]+(ms|s|m)$')
+      - node_observability_cadvisor_max_housekeeping_interval | string is match('^[0-9]+(ms|s|m)$')
     fail_msg: >-
       Invalid cadvisor settings. node_observability_cadvisor_metrics must be
       non-empty and drawn from {{ node_observability_cadvisor_metric_groups | join(', ') }}

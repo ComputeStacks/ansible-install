@@ -378,6 +378,10 @@ distro package and adds a version pin and a hold.
   fluentd on every converge after the first, dropping buffered log lines each
   run. v2 bakes the pinned image tag into each unit's `ExecStart`, so only a
   pin bump re-renders the unit and restarts the container.
+- **cAdvisor exports less.** v1 ran cAdvisor with default flags (every
+  default metric group, 1 s housekeeping). v2 passes `-docker_only=true`,
+  10 s / 15 s housekeeping and `-enable_metrics` with only the groups in use;
+  `disk` is off (see the role README).
 - **Image preloads pulled by pinned variable.** v1's `preload_images.yml` had
   the two xtrabackup task names swapped against their tags ("Pull image
   xtrabackup 8" pulled `2.4`, and vice versa). Both were pulled, so nothing

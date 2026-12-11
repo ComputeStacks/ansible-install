@@ -13,7 +13,9 @@
   An unknown group is refused in preflight and before the unit is rendered.
 * **Prometheus scrapes cAdvisor every 15 s.** `metrics_cadvisor_scrape_interval`
   (default `15s`) sets the cadvisor job's `scrape_interval`; other jobs keep
-  the global 10 s.
+  the global 10 s. This applies to a metrics host this repo configures; a
+  Prometheus built otherwise needs the same `scrape_interval` on its cadvisor job
+  by hand.
 * **cs-agent and fleet gateway 3.8.1.** `fleet_gateway_version` is 3.8.1; nodes
   pick up cs-agent 3.8.1 from the apt `stable` suite on their next converge.
   The patch restores the agent's admin `GET` for its databases, which the

@@ -50,7 +50,9 @@ node_observability_cadvisor_metrics:
 # Housekeeping: how often cAdvisor samples each container. It lengthens the
 # interval (up to the max) only while a container's stats are unchanged.
 # Prometheus scrapes cAdvisor every metrics_cadvisor_scrape_interval
-# (roles/metrics), so the max stays at or near that. Format: ^[0-9]+(ms|s|m)$.
+# (roles/metrics), so the max stays at or near that. cAdvisor adds up to
+# 100% jitter to each wait, so a sample lands every 10-20s (15-30s at the
+# max); 1m rate() windows still see at least two. Format: ^[0-9]+(ms|s|m)$.
 node_observability_cadvisor_housekeeping_interval: 10s
 node_observability_cadvisor_max_housekeeping_interval: 15s
 
