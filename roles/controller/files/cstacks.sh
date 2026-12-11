@@ -48,6 +48,7 @@ fi
 : "${SENTRY_DSN:=}"
 : "${NODE_ENROLLMENT_TOKEN:=}"
 : "${FLEET_SOCKET:=}"
+: "${GATEWAY_SERVICE:=computestacks-gateway}"
 : "${MALLOC_CONF:=dirty_decay_ms:1000,narenas:2,background_thread:true,stats_print:false}"
 : "${RUBY_YJIT_ENABLE:=1}"
 
@@ -405,6 +406,34 @@ portal_log_tail()
   journalctl --all CONTAINER_NAME="$CONTAINER" -f
 }
 
+# The fleet gateway is its own systemd unit (roles/fleet_gateway); these only
+# read its state and logs.
+require_gateway()
+{
+  if ! systemctl cat "$GATEWAY_SERVICE" >/dev/null 2>&1; then
+    echo "cstacks: the fleet gateway ($GATEWAY_SERVICE) is not installed on this host" >&2
+    exit 1
+  fi
+}
+
+gateway_status()
+{
+  require_gateway
+  systemctl status "$GATEWAY_SERVICE" --no-pager
+}
+
+gateway_logs()
+{
+  require_gateway
+  journalctl --all -u "$GATEWAY_SERVICE"
+}
+
+gateway_log_tail()
+{
+  require_gateway
+  journalctl --all -u "$GATEWAY_SERVICE" -f
+}
+
 usage()
 {
   cat <<'EOF'
@@ -425,6 +454,9 @@ where <command> is one of:
   database-backup         pg_dump the controller database
   logs                    Controller logs
   tail-logs               Follow controller logs
+  gateway-status          Fleet gateway service status
+  gateway-logs            Fleet gateway logs
+  gateway-tail-logs       Follow fleet gateway logs
   help                    This message
 
 Settings are read from /etc/default/computestacks.
@@ -445,6 +477,9 @@ case "${1:-}" in
   database-backup)  database_backup ;;
   logs)             portal_logs ;;
   tail-logs)        portal_log_tail ;;
+  gateway-status)   gateway_status ;;
+  gateway-logs)     gateway_logs ;;
+  gateway-tail-logs) gateway_log_tail ;;
   -h|-help|--help|help) usage ;;
   "")               usage; exit 1 ;;
   *)                echo "cstacks: unknown command '$1'" >&2; usage >&2; exit 1 ;;

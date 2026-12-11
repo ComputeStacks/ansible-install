@@ -2,6 +2,10 @@
 
 ## December 10, 2026
 
+* **`cstacks gateway-status`, `gateway-logs` and `gateway-tail-logs`** show the
+  fleet gateway's systemd unit and its journal. They only read; the gateway
+  stays managed by `fleet_gateway`. Bash completion and `cstacks help` list
+  them.
 * **Fleet channel provisioning (cs-agent 3.8.0, Phase 4).** New role
   `fleet_gateway` runs the controller-side gateway; off by default
   (`fleet_gateway_enabled`), so nothing changes until you turn it on. It needs
