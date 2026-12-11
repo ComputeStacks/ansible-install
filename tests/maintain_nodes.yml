@@ -191,6 +191,10 @@
             ['store.data_dir', 'metadata.admin_token_hash', 'backups.borg.ssh.host_path']
           # blank is not an excuse to go back: "" -> hash is still a change
           - mn_blank | cs_agent_immutable_changes(mn_current, allow_admin_hash_blank=true) | map(attribute='key') | list == ['metadata.admin_token_hash']
+          # ...unless admin HTTP is being turned back on
+          - mn_blank | cs_agent_immutable_changes(mn_current, allow_admin_hash_reopen=true) == []
+          - mn_blank | cs_agent_immutable_changes(mn_many_txt, allow_admin_hash_reopen=true) | map(attribute='key') | list ==
+            ['store.data_dir', 'backups.borg.ssh.host_path']
         quiet: true
 
     # ======================================================================

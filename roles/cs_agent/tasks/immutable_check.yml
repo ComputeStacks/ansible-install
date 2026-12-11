@@ -50,7 +50,8 @@
     cs_agent_immutable_problems: >-
       {{ (cs_agent_existing_config_content.content | b64decode)
          | cs_agent_immutable_changes(lookup('ansible.builtin.template', 'agent.yml.j2'),
-                                    allow_admin_hash_blank=not (cs_agent_admin_http | bool)) }}
+                                    allow_admin_hash_blank=not (cs_agent_admin_http | bool),
+                                    allow_admin_hash_reopen=cs_agent_admin_http | bool) }}
   no_log: true
 
 - name: Gate - the converge must not change an immutable agent.yml key

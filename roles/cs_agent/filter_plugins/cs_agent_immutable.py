@@ -89,7 +89,8 @@ def _digest(value):
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
-def immutable_changes(current, rendered, keys=None, allow_admin_hash_blank=False):
+def immutable_changes(current, rendered, keys=None, allow_admin_hash_blank=False,
+                      allow_admin_hash_reopen=False):
     """[{key, change}] for every immutable key the render would change.
 
     `change` is `changed`, `added` (absent now, present in the render) or
@@ -97,8 +98,11 @@ def immutable_changes(current, rendered, keys=None, allow_admin_hash_blank=False
     `current` and `rendered` are agent.yml texts (or already-parsed dicts).
 
     `allow_admin_hash_blank` excuses exactly one change: metadata.admin_token_hash
-    going from a non-empty value to "". Every other change to that key (a
-    different hash, an added or removed key) is still reported.
+    going from a non-empty value to "". `allow_admin_hash_reopen` excuses its
+    reverse, "" to a non-empty value (admin HTTP turned back on: the hash is
+    rendered from the controller's token, so it matches what the controller
+    sends). Every other change to that key (a different hash, an added or
+    removed key) is still reported.
     """
     cur = _load(current)
     new = _load(rendered)
@@ -114,6 +118,14 @@ def immutable_changes(current, rendered, keys=None, allow_admin_hash_blank=False
             and b == _digest("")
             and a is not None
             and a != _digest("")
+        ):
+            continue
+        if (
+            allow_admin_hash_reopen
+            and key == "metadata.admin_token_hash"
+            and a == _digest("")
+            and b is not None
+            and b != _digest("")
         ):
             continue
         if a is None:
