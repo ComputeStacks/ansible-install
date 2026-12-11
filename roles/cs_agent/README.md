@@ -12,7 +12,7 @@ exists once the controller has a `Node` row for this hostname
 | Runs in | Play | Hosts |
 | --- | --- | --- |
 | `site.yml` | "Node agents (requires seeded Node rows)" | `nodes` |
-| `fleet-reenroll.yml` (`tasks_from: fleet_enroll`) | "Re-enroll nodes on the fleet channel" | `nodes` |
+| `fleet-reenroll.yml` (`tasks_from: fleet_root`, `fleet_enroll`) | "Re-enroll nodes on the fleet channel" | `nodes` |
 | `add-region.yml` | "New node agent (requires the seeded Node row)" | `nodes` (the new node) |
 | `maintain-nodes.yml` (via `node_upgrade` `tasks_from: maintain`) | "Maintain the nodes, one at a time" | `maintain_node_targets` (live nodes, inside a maintenance hold) |
 | `maintain-nodes.yml` (`tasks_from: immutable_check`, via `node_upgrade`) | "Preflight every targeted node", and again per node before its hold | `maintain_node_targets` |
@@ -290,12 +290,14 @@ nothing. The role then
 * copies the controller's `{{ fleet_ca_dir }}/root.pem` to
   `/etc/computestacks/fleet/root.pem` (0644, directory 0755);
 * runs `tasks/fleet_enroll.yml` (tag `enroll`): unless
-  `/etc/computestacks/fleet/cert.pem` exists with more than a day left
+  `/etc/computestacks/fleet/cert.pem` exists with more than 7 days left
+  (`cs_agent_fleet_renew_seconds`)
   (`openssl x509 -checkend`), mints a one-time token on the controller
   (`cstacks runner 'puts Fleet::EnrollmentToken.mint_for_hostname!("<hostname>")'`)
   and runs `cs-agent enroll --token ...` on the node (both `no_log`), then
   restarts the agent. `fleet_force_reenroll: true` enrolls regardless
-  (`playbooks/fleet-reenroll.yml`, break-glass).
+  (`playbooks/fleet-reenroll.yml`, break-glass: it ships the fleet root, then
+  enrolls; the quick fix for the controller's 7-day certificate warning).
 
 The old admin token hash stays until the fleet is flipped. `cs_agent_admin_http:
 false` (per node, after it has run on the fleet channel for a while) renders

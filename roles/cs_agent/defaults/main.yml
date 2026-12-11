@@ -250,7 +250,11 @@ cs_agent_fleet_dir: /etc/computestacks/fleet
 cs_agent_fleet_root: "{{ cs_agent_fleet_dir }}/root.pem"
 cs_agent_fleet_cert: "{{ cs_agent_fleet_dir }}/cert.pem"
 # Enroll again when the node certificate has less than this long to live.
-cs_agent_fleet_renew_seconds: 86400
+# Node identity certificates live 30 days. cs-agent renews its own with about
+# 10 days left, and the controller warns at 7 days left, so a converge
+# re-enrolls only once self-renewal has visibly failed. Keep this below about
+# 10 days, or every converge re-enrolls healthy nodes.
+cs_agent_fleet_renew_seconds: 604800
 # Break-glass (playbooks/fleet-reenroll.yml): enroll even when a valid
 # certificate exists.
 fleet_force_reenroll: false

@@ -1,17 +1,20 @@
----
 # BREAK-GLASS: enroll nodes on the fleet channel again, even when a valid
-# certificate exists. A fresh one-time token is minted on the controller for
-# each node and `cs-agent enroll` replaces the node's key.pem / cert.pem. Use
-# it after a lost or suspect node key, or a rebuilt fleet CA.
+# certificate exists. The play ships the controller's current root.pem, then
+# mints a fresh one-time token on the controller for each node, and
+# `cs-agent enroll` replaces the node's key.pem / cert.pem. Use it:
+#   * after a lost or suspect node key;
+#   * after a rebuilt fleet CA (the gateway must already run with the new CA);
+#   * as the quick fix when the controller's 7-day certificate warning fires
+#     for a node: no maintenance hold, no OS updates.
+# site.yml and maintain-nodes.yml also re-enroll a node with under 7 days
+# left on their own.
 #
 #   ansible-playbook -i inventories/<env> playbooks/fleet-reenroll.yml --ask-vault-pass
 #   ansible-playbook -i inventories/<env> playbooks/fleet-reenroll.yml --limit <node>
 #
 # Needs the controller in the inventory (it mints the tokens), the fleet
 # gateway running (roles/fleet_gateway), and `cs_agent_fleet_address` set for
-# the nodes. The agent restarts once after enrolling. Never needed for
-# routine renewal: site.yml and maintain-nodes.yml enroll a node whose
-# certificate is missing or near expiry on their own.
+# the nodes. The agent restarts once after enrolling.
 - name: Every targeted host is reachable
   hosts: nodes:controller
   gather_facts: false
@@ -36,6 +39,11 @@
           cs_agent_fleet_address is not set for {{ inventory_hostname }}; there
           is no fleet channel to enroll on. Set it (group_vars) and run
           site.yml first.
+
+    - name: Ship the current fleet root certificate
+      ansible.builtin.include_role:
+        name: cs_agent
+        tasks_from: fleet_root
 
     - name: Enroll again
       ansible.builtin.include_role:

@@ -2,6 +2,12 @@
 
 ## December 10, 2026
 
+* **Fleet certificate renewal window is 7 days.** `cs_agent_fleet_renew_seconds`
+  is 604800 (was one day), matching the controller's 7-day warning, so a
+  converge re-enrolls a node only once cs-agent's own renewal has failed.
+* **`fleet-reenroll.yml` ships the fleet root first.** It copies the
+  controller's current `root.pem` to the node before enrolling, so a rebuilt CA
+  reaches the node before `cs-agent enroll` dials the gateway.
 * **`cstacks gateway-status`, `gateway-logs` and `gateway-tail-logs`** show the
   fleet gateway's systemd unit and its journal. They only read; the gateway
   stays managed by `fleet_gateway`. Bash completion and `cstacks help` list

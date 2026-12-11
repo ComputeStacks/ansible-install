@@ -62,7 +62,7 @@ the flip is a controller admin action. The role details are in
 | --- | --- |
 | Flipped to `fleet` | Flip back to `http_admin` (node page, or `rake "fleet:flip[<hostname>,http_admin]"`). The controller first probes the old path and refuses if it is closed, so a node whose admin HTTP was turned off (`cs_agent_admin_http: false`) must have it re-enabled by `site.yml`/`maintain-nodes.yml` first. |
 | Docker certs by agent | Turn "Docker certs by agent" off, then re-run `maintain-nodes.yml` with `-e docker_tls_force_vault=true`: `docker_tls` otherwise leaves agent-issued certificates alone. This re-issues the certificates from Vault; a restart of dockerd follows the usual `docker_tls` handling. |
-| Enrollment (lost or suspect key, rebuilt CA) | Revoke the identity (node page, "Revoke identity", or `rake "fleet:revoke[<hostname>]"`) and re-enroll with `ansible-playbook -i inventories/<env> playbooks/fleet-reenroll.yml --limit <node>`. Re-enrolling revokes the node's previous identity certificates. |
+| Enrollment (lost or suspect key, rebuilt CA) | Revoke the identity (node page, "Revoke identity", or `rake "fleet:revoke[<hostname>]"`) and re-enroll with `ansible-playbook -i inventories/<env> playbooks/fleet-reenroll.yml --limit <node>`. Re-enrolling ships the controller's current `root.pem` first and revokes the node's previous identity certificates. After a CA rebuild the gateway must already run with the new CA. |
 
 ## Alerts
 
@@ -76,7 +76,11 @@ the flip is a controller admin action. The role details are in
   nodes, so nodes are judged on the old evidence. Nothing is marked offline or
   evacuated because of the gateway alone. Fix the gateway.
 * Also raised as warnings: an identity or docker certificate with under 7 days
-  left, and a node whose stream has been down more than 10 minutes.
+  left, and a node whose stream has been down more than 10 minutes. For the
+  certificate warning, re-enroll the node:
+  `ansible-playbook -i inventories/<env> playbooks/fleet-reenroll.yml --limit <node>`
+  (no maintenance hold, no OS updates). A normal `site.yml` or
+  `maintain-nodes.yml` converge also re-enrolls a node with under 7 days left.
 
 ## Checking the gateway
 

@@ -108,7 +108,8 @@ re-enrollment:
 2. Restart the gateway (`systemctl restart computestacks-gateway`).
 3. Re-enroll every node, starting with a small batch: see
    [fleet-rollout.md](fleet-rollout.md#rolling-back-a-step) and
-   `playbooks/fleet-reenroll.yml`.
+   `playbooks/fleet-reenroll.yml`, which ships the new `root.pem` to each node
+   before it enrolls (the gateway must already run with the new CA).
 
 A Docker API CA rotation is not gentler. As soon as the gateway restarts with
 the new CA it reissues the controller's docker client certificate under it,
@@ -125,7 +126,8 @@ certificates. Move those nodes off the Docker API CA first:
    agent moves its dockerd to the new CA with one restart.
 
 Rotating the root is a new ceremony: every node needs the new `root.pem`
-(`cs_agent` distributes it) and every certificate is reissued. Do it only when
+(`fleet-reenroll.yml` and `cs_agent` distribute it) and every certificate is
+reissued. Do it only when
 the root key is lost or compromised.
 
 ## If an intermediate key is compromised
@@ -158,6 +160,9 @@ re-enroll everything.
 
 The controller raises a warning event when a node's identity certificate or
 docker certificate has less than 7 days left, which is the signal that a
-renewal has been failing. It does not alert on the intermediates or the root.
+renewal has been failing. Re-enroll the node with
+`ansible-playbook -i inventories/<env> playbooks/fleet-reenroll.yml --limit <node>`;
+a normal `site.yml` or `maintain-nodes.yml` converge also re-enrolls a node
+with under 7 days left. The controller does not alert on the intermediates or the root.
 Record their expiry dates (`cs-gateway ca verify` prints them) wherever you
 track certificate renewals.
