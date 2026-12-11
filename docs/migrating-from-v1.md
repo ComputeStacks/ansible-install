@@ -38,7 +38,7 @@ below unless there is something to compare.
 - Config mounts are `:ro`.
 - `listen … http2` (deprecated since nginx 1.25.1) is replaced by the
   `http2 on;` directive.
-- v1's `grafana.conf` vhost is not carried over — no grafana is deployed.
+- v1's `grafana.conf` vhost is not carried over — no grafana is deployed. An importable container dashboard ships in `dashboards/`.
 - v1 passed `--force` on an ungated issuance task, re-issuing a perfectly
   good certificate every time it ran. Now the *gate* lives in ansible (SAN-set
   convergence) and `--force` is passed only once that gate has decided

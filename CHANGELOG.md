@@ -2,6 +2,14 @@
 
 ## December 11, 2026
 
+* **A Grafana dashboard for containers ships in `dashboards/`.** Import
+  `computestacks-containers.json` into Grafana 11.1 or newer and pick the
+  Prometheus datasource: it shows a fleet overview, a leaderboard sorted by
+  memory use against the limit, OOM kills, CPU throttling and restarts, and
+  per-container CPU, memory, network and disk I/O, filtered by region, node,
+  deployment, service and container. Its writable-layer row reads cs-agent's
+  `cs_container_writable_*` metrics where they are exported. This repo still
+  deploys no Grafana.
 * **cAdvisor exports only the metric groups in use.** The unit now passes
   `-docker_only=true`, `-housekeeping_interval=10s`,
   `-max_housekeeping_interval=15s` and `-enable_metrics=cpu,memory,network,diskIO,oom_event`
