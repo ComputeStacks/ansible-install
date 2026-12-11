@@ -1,3 +1,4 @@
+---
 # BREAK-GLASS: enroll nodes on the fleet channel again, even when a valid
 # certificate exists. The play ships the controller's current root.pem, then
 # mints a fresh one-time token on the controller for each node, and
