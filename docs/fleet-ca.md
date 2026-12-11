@@ -110,9 +110,19 @@ re-enrollment:
    [fleet-rollout.md](fleet-rollout.md#rolling-back-a-step) and
    `playbooks/fleet-reenroll.yml`.
 
-A Docker API CA rotation is gentler: dockerd server certificates and the
-controller's docker client certificate are reissued by the gateway and the
-agents on their normal renewal cycle.
+A Docker API CA rotation is not gentler. As soon as the gateway restarts with
+the new CA it reissues the controller's docker client certificate under it,
+while each dockerd keeps trusting only the old CA until its agent renews the
+server certificate (which happens only within 30 days of expiry). The
+controller would lose Docker access to every node with agent-managed docker
+certificates. Move those nodes off the Docker API CA first:
+
+1. For each node with "Docker certs by agent" on: turn it off and roll the node
+   back to Vault certificates ([fleet-rollout.md](fleet-rollout.md#rolling-back-a-step),
+   `docker_tls_force_vault`). Wait until the node page shows the Vault issuer.
+2. Run steps 2 to 4 for the docker kind and restart the gateway.
+3. Turn "Docker certs by agent" back on node by node, as in the rollout; each
+   agent moves its dockerd to the new CA with one restart.
 
 Rotating the root is a new ceremony: every node needs the new `root.pem`
 (`cs_agent` distributes it) and every certificate is reissued. Do it only when
@@ -134,9 +144,10 @@ Assume everything it signed is untrusted.
    ([fleet-rollout.md](fleet-rollout.md)). Until they are re-enrolled, nodes on
    the `fleet` control transport lose their link; flip them back to
    `http_admin` first if that path is still open.
-4. For the Docker API CA: replace it the same way, then let the agents (or
-   `docker_tls_force_vault`, see the rollout runbook) bring dockerd and the
-   controller's client certificate back under a trusted chain.
+4. For the Docker API CA: roll every node with agent-managed docker
+   certificates back to Vault first (`docker_tls_force_vault`, see the rollout
+   runbook), then replace the CA as in "Renewing an intermediate" above and turn
+   "Docker certs by agent" back on node by node.
 5. Rotate the online passphrase (`fleet_ca_passphrase`) whenever it may have
    been exposed alongside the key.
 
