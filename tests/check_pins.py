@@ -277,6 +277,7 @@ NOT_PINS = {
     "cs_agent_apt_repo": "repository URL; exercised by cs_agent_apt_version",
     "controller_image_repo": "checked with controller_image_tag",
     "controller_image_allow_floating_tag": "policy flag, not a pin",
+    "fleet_gateway_image_repo": "checked with fleet_gateway_version",
     "borg_binary_path": "local install path, not a pin",
     "pgdg_key_url": "checked with pgdg_key_checksum",
     "acme_sh_version": "checked with acme_sh_tarball_sha256",
@@ -345,6 +346,9 @@ def main():
             report.run(key, CHECKS[key], versions)
         elif key == "controller_image_tag":
             ref = f"{versions['controller_image_repo']}:{value}"
+            report.run(key, check_image, ref)
+        elif key == "fleet_gateway_version":
+            ref = f"{versions['fleet_gateway_image_repo']}:{value}"
             report.run(key, check_image, ref)
         elif key.endswith("_image"):
             report.run(key, check_image, value)
