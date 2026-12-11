@@ -2,6 +2,18 @@
 
 ## December 11, 2026
 
+* **cAdvisor exports only the metric groups in use.** The unit now passes
+  `-docker_only=true`, `-housekeeping_interval=10s`,
+  `-max_housekeeping_interval=15s` and `-enable_metrics=cpu,memory,network,diskIO,oom_event`
+  (`node_observability_cadvisor_metrics`, `..._housekeeping_interval`,
+  `..._max_housekeeping_interval`), which cuts its CPU, memory and series
+  count sharply. A converge re-renders the unit and restarts cAdvisor. The
+  `disk` group is off because Docker's containerd image store gives it no
+  per-container filesystem usage; add `disk` to the list on an overlay2 host.
+  An unknown group is refused in preflight and before the unit is rendered.
+* **Prometheus scrapes cAdvisor every 15 s.** `metrics_cadvisor_scrape_interval`
+  (default `15s`) sets the cadvisor job's `scrape_interval`; other jobs keep
+  the global 10 s.
 * **cs-agent and fleet gateway 3.8.1.** `fleet_gateway_version` is 3.8.1; nodes
   pick up cs-agent 3.8.1 from the apt `stable` suite on their next converge.
   The patch restores the agent's admin `GET` for its databases, which the

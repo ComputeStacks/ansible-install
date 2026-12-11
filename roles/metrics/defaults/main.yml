@@ -9,6 +9,11 @@ metrics_config_dir: /etc/prometheus
 
 metrics_scrape_interval: 10s
 metrics_evaluation_interval: 10s
+# The cadvisor job scrapes more slowly than the rest: cAdvisor's per-scrape cost
+# is the largest on a node, and its own housekeeping runs every 10-15s
+# (node_observability_cadvisor_housekeeping_interval). Must stay at or above
+# the global scrape_timeout (10s default).
+metrics_cadvisor_scrape_interval: 15s
 
 # Loopback-only, role-internal ports (analogous to vault_listen_port, see
 # roles/vault/README.md "Notes on the contracts") -- never firewalled, never

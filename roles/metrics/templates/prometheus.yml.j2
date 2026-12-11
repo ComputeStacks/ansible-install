@@ -44,6 +44,7 @@ scrape_configs:
 
   # cadvisor and haproxy run only on groups['nodes'] -- file_sd only.
   - job_name: cadvisor
+    scrape_interval: {{ metrics_cadvisor_scrape_interval }}
     file_sd_configs:
       - files:
           - /etc/prometheus/cadvisor/*.yml

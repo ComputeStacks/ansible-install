@@ -11,6 +11,10 @@ Type=simple
 # The image tag is baked into this unit on purpose: bumping cadvisor_image in
 # versions.yml re-renders the unit, which is what restarts the container.
 #
+# -enable_metrics replaces cAdvisor's -disable_metrics entirely, so the list is
+# the complete set of metric groups (see defaults/main.yml). -docker_only drops
+# the host's non-docker cgroups (systemd slices etc.) from the export.
+#
 # Host network, no --publish: a published port is DNAT'd in PREROUTING and then
 # traverses FORWARD, where the firewall role's input chain never sees it (and
 # contracts.md rule 7 forbids a forward chain). On the host network the
@@ -32,7 +36,11 @@ ExecStart=/usr/bin/env docker run --rm --name {{ node_observability_cadvisor_con
       --device=/dev/kmsg \
       {{ cadvisor_image }} \
       -listen_ip={{ node_observability_cadvisor_listen_ip }} \
-      -port={{ cs_ports.cadvisor }}
+      -port={{ cs_ports.cadvisor }} \
+      -docker_only=true \
+      -housekeeping_interval={{ node_observability_cadvisor_housekeeping_interval }} \
+      -max_housekeeping_interval={{ node_observability_cadvisor_max_housekeeping_interval }} \
+      -enable_metrics={{ node_observability_cadvisor_metrics | join(',') }}
 
 ExecStop=-/usr/bin/env sh -c '/usr/bin/env docker kill {{ node_observability_cadvisor_container }} 2>/dev/null'
 ExecStop=-/usr/bin/env sh -c '/usr/bin/env docker rm {{ node_observability_cadvisor_container }} 2>/dev/null'

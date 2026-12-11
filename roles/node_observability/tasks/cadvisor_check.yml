@@ -1,0 +1,20 @@
+---
+# Included by cadvisor.yml; split out so tests/cadvisor_unit.yml can run it alone.
+- name: Assert the cadvisor metric groups and housekeeping intervals are valid
+  ansible.builtin.assert:
+    that:
+      - node_observability_cadvisor_metrics | length > 0
+      - >-
+        node_observability_cadvisor_metrics
+        | difference(node_observability_cadvisor_metric_groups) | length == 0
+      - node_observability_cadvisor_housekeeping_interval is match('^[0-9]+(ms|s|m)$')
+      - node_observability_cadvisor_max_housekeeping_interval is match('^[0-9]+(ms|s|m)$')
+    fail_msg: >-
+      Invalid cadvisor settings. node_observability_cadvisor_metrics must be
+      non-empty and drawn from {{ node_observability_cadvisor_metric_groups | join(', ') }}
+      (unknown here: {{ node_observability_cadvisor_metrics
+      | difference(node_observability_cadvisor_metric_groups) | join(', ') or 'none' }});
+      the housekeeping intervals must look like 10s, 500ms or 1m (got
+      '{{ node_observability_cadvisor_housekeeping_interval }}' and
+      '{{ node_observability_cadvisor_max_housekeeping_interval }}').
+    quiet: true

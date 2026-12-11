@@ -1,0 +1,25 @@
+---
+# One refusal case for tests/cadvisor_unit.yml: `item` is the settings to try
+# and the text the failure message must contain.
+- name: Try the settings
+  block:
+    - name: Run the check
+      ansible.builtin.include_role:
+        name: node_observability
+        tasks_from: cadvisor_check
+      vars:
+        node_observability_cadvisor_metrics: "{{ item.metrics }}"
+        node_observability_cadvisor_housekeeping_interval: "{{ item.hk }}"
+        node_observability_cadvisor_max_housekeeping_interval: "{{ item.max }}"
+
+    - name: Reaching this task means the check accepted invalid settings
+      ansible.builtin.fail:
+        msg: cadvisor_check.yml accepted {{ item }}
+  rescue:
+    - name: Assert it was refused for the expected reason
+      ansible.builtin.assert:
+        that:
+          - ansible_failed_result.msg is search(item.expect)
+          - ansible_failed_result.msg is not search('accepted')
+        fail_msg: "{{ ansible_failed_result.msg | default(ansible_failed_result) }}"
+        quiet: true

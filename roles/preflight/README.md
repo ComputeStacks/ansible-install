@@ -334,6 +334,7 @@ not earn.
 | Variable | Default | Purpose |
 |---|---|---|
 | `preflight_reachable_hosts` / `preflight_reachable_hostvars` | `ansible_play_hosts_all` / `hostvars` | What `tasks/reachable_assert.yml` judges. Set only by `tests/preflight_reachable.yml`, to feed it canned ping results. |
+| `preflight_cadvisor_metric_groups` | the cAdvisor groups | Copy of `node_observability_cadvisor_metric_groups` (this role runs before that one's defaults load); `tests/cadvisor_unit.yml` keeps them identical. The play refuses a node whose `node_observability_cadvisor_metrics` names a group not in it. |
 | `preflight_required_node_vars` | see `defaults/main.yml` | List of host vars every node must define. |
 | `preflight_check_node_storage` | `true` | The data disk probe and its run-wide assert. False only for a run that never touches docker or the disk (`firewall.yml`). |
 | `preflight_check_public_ipv6` | `true` | The `public_ipv6` format check. False only in `firewall.yml`, which never reads it. |

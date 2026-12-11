@@ -240,6 +240,7 @@ name on the certificate.
 | Var | Default | Notes |
 | --- | --- | --- |
 | `metrics_ops_network` | `ops` | Sole owner. |
+| `metrics_cadvisor_scrape_interval` | `15s` | `scrape_interval` of the cadvisor job only (the global interval stays `metrics_scrape_interval`). Keep it at or above the global scrape timeout. |
 | `metrics_config_dir` | `/etc/prometheus` | v1 path; also bind-mounted into alertmanager as `/etc/alertmanager` (v1 shared one host dir for both configs — kept for fidelity). |
 | `metrics_prometheus_internal_port` | `9090` | Loopback-only; see "Exposure via acme_web". Not in `cs_ports` (never crosses a host boundary), same rationale as `vault_listen_port`. |
 | `metrics_alertmanager_port` | `9093` | Container-network-internal only (prometheus dials `alertmanager:9093` by container DNS name on `ops`); never host-bound, never in `cs_ports`. |

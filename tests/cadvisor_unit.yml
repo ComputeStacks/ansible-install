@@ -1,0 +1,86 @@
+---
+# Does the cAdvisor unit render the tuning flags, does the cadvisor scrape job
+# carry its own interval, and is a misspelled metric group refused?
+#
+#   ansible-playbook -c local -i tests/fixtures/single-site tests/cadvisor_unit.yml
+#
+# (run by `make check`). PURE: it renders two templates with a lookup and runs
+# roles/node_observability/tasks/cadvisor_check.yml. Role defaults are loaded
+# with include_vars; they are lazy templates, and only the cadvisor ones are
+# read. The one `fatal: ...` lines in the output are expected: the refusal
+# paths, caught by `rescue:`.
+
+- name: Cadvisor unit flags, scrape interval and group validation
+  hosts: nodes[0]
+  gather_facts: false
+  vars:
+    cu_unit: "{{ playbook_dir }}/../roles/node_observability/templates/cadvisor.service.j2"
+    cu_prom: "{{ playbook_dir }}/../roles/metrics/templates/prometheus.yml.j2"
+  tasks:
+    - name: Load the role defaults
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../roles/{{ item }}/defaults/main.yml"
+      loop: [node_observability, metrics]
+
+    - name: Render the unit and the prometheus config
+      ansible.builtin.set_fact:
+        cu_unit_text: "{{ lookup('ansible.builtin.template', cu_unit) }}"
+        cu_prom_doc: "{{ lookup('ansible.builtin.template', cu_prom) | from_yaml }}"
+
+    - name: The unit carries the exact tuning flags
+      ansible.builtin.assert:
+        that:
+          - "'-docker_only=true' in cu_lines"
+          - "'-housekeeping_interval=10s' in cu_lines"
+          - "'-max_housekeeping_interval=15s' in cu_lines"
+          - "'-enable_metrics=cpu,memory,network,diskIO,oom_event' in cu_lines"
+          - "('-port=' ~ cs_ports.cadvisor) in cu_lines"
+          - cu_lines | select('match', '^-disable_metrics') | list | length == 0
+        fail_msg: "{{ cu_unit_text }}"
+        quiet: true
+      vars:
+        # Continuation backslash and indentation stripped, one flag per entry.
+        cu_lines: "{{ cu_unit_text.splitlines() | map('trim', ' \\\\') | list }}"
+
+    - name: A group added in inventory is rendered
+      ansible.builtin.assert:
+        that:
+          - "'-enable_metrics=cpu,disk' in cu_text2.splitlines() | map('trim', ' \\\\') | list"
+        quiet: true
+      vars:
+        cu_text2: >-
+          {{ lookup('ansible.builtin.template', cu_unit,
+             template_vars={'node_observability_cadvisor_metrics': ['cpu', 'disk']}) }}
+
+    - name: Only the cadvisor job carries its own scrape interval
+      ansible.builtin.assert:
+        that:
+          - (cu_prom_doc.scrape_configs | selectattr('job_name', 'eq', 'cadvisor') | list | first).scrape_interval == '15s'
+          - cu_prom_doc.global.scrape_interval == '10s'
+          - >-
+            cu_prom_doc.scrape_configs | rejectattr('job_name', 'eq', 'cadvisor')
+            | selectattr('scrape_interval', 'defined') | list | length == 0
+        quiet: true
+
+    - name: The default list and intervals pass the check
+      ansible.builtin.include_role:
+        name: node_observability
+        tasks_from: cadvisor_check
+
+    - name: Preflight's copy of the group list matches the role's
+      ansible.builtin.assert:
+        that:
+          - >-
+            (lookup('ansible.builtin.file', playbook_dir ~ '/../roles/preflight/defaults/main.yml') | from_yaml)
+            .preflight_cadvisor_metric_groups == node_observability_cadvisor_metric_groups
+        quiet: true
+
+    - name: "Case: invalid settings are refused"
+      ansible.builtin.include_tasks: cadvisor_unit_case.yml
+      loop:
+        - {metrics: [cpu, diskio], hk: 10s, max: 15s, expect: diskio}
+        - {metrics: [], hk: 10s, max: 15s, expect: non-empty}
+        - {metrics: [cpu], hk: 10, max: 15s, expect: "got '10'"}
+        - {metrics: [cpu], hk: 10s, max: 15 seconds, expect: "'15 seconds'"}
+      loop_control:
+        label: "{{ item.expect }}"

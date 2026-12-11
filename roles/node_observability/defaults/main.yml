@@ -16,6 +16,73 @@ node_observability_cadvisor_restart_sec: 30
 # would refuse that connection. See README.md.
 node_observability_cadvisor_listen_ip: "0.0.0.0"
 
+# Metric groups cAdvisor exports (-enable_metrics). A stock cAdvisor exports
+# every default group (43k-72k series per scrape on a busy node, 1-5 cores);
+# almost nothing reads them, so only these are on. What each one serves:
+#   cpu        container_cpu_usage_seconds_total and the cfs-throttled counter
+#              (controller charts, "CS: Containers" dashboard)
+#   memory     container_memory_rss / swap / failcnt / working_set (controller,
+#              the ContainerMemoryUsage alert, the dashboard)
+#   network    container_network_*_bytes_total (the controller's bandwidth
+#              billing input), plus the dashboard's error and drop panels
+#   diskIO     container_fs_reads/writes(_bytes)_total (the dashboard's disk
+#              I/O panels)
+#   oom_event  container_oom_events_total (OOM queries)
+# container_last_seen and container_spec_memory_limit_bytes need no group.
+#
+# `disk` (container_fs_usage_bytes / container_fs_limit_bytes) is OFF on
+# purpose: provisioner-built nodes use Docker's containerd image store, where
+# cAdvisor reports no per-container filesystem usage, so the group would only
+# cost series. On a host that still uses the overlay2 storage driver and whose
+# controller reads container_fs_usage_bytes, add `disk` to this list.
+#
+# -enable_metrics, when non-empty, REPLACES cAdvisor's -disable_metrics
+# entirely, so this list is the complete set. Every entry must be in
+# node_observability_cadvisor_metric_groups; tasks/cadvisor.yml refuses the
+# play otherwise (cAdvisor exits on an unknown group, and NodeUp pages).
+node_observability_cadvisor_metrics:
+  - cpu
+  - memory
+  - network
+  - diskIO
+  - oom_event
+
+# Housekeeping: how often cAdvisor samples each container. It lengthens the
+# interval (up to the max) only while a container's stats are unchanged.
+# Prometheus scrapes cAdvisor every metrics_cadvisor_scrape_interval
+# (roles/metrics), so the max stays at or near that. Format: ^[0-9]+(ms|s|m)$.
+node_observability_cadvisor_housekeeping_interval: 10s
+node_observability_cadvisor_max_housekeeping_interval: 15s
+
+# The metric groups the pinned cAdvisor accepts. Verified against the source
+# of the version in cadvisor_image (playbooks/group_vars/all/versions.yml,
+# v0.60.5); re-check this list whenever that pin moves. roles/preflight keeps a
+# copy (preflight_cadvisor_metric_groups) because it runs before role defaults
+# load; tests/cadvisor_unit.yml asserts the two are identical.
+node_observability_cadvisor_metric_groups:
+  - cpu
+  - sched
+  - percpu
+  - memory
+  - memory_numa
+  - cpuLoad
+  - diskIO
+  - disk
+  - network
+  - tcp
+  - advtcp
+  - udp
+  - app
+  - process
+  - hugetlb
+  - perf_event
+  - referenced_memory
+  - cpu_topology
+  - resctrl
+  - cpuset
+  - oom_event
+  - pressure
+
 # --- fluentd (loki output plugin) ------------------------------------------
 # fluentd_loki_image is pinned in playbooks/group_vars/all/versions.yml.
 node_observability_fluentd_config_dir: /etc/fluentd

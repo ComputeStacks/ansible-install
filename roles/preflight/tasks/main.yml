@@ -658,6 +658,23 @@
   when: preflight_check_backup_export | bool
   run_once: true
 
+# A misspelled cAdvisor metric group makes cAdvisor exit at startup, which
+# crashloops it on every node carrying the setting and pages NodeUp. Caught
+# here, before anything is installed; roles/node_observability repeats the
+# check as a backstop for a --tags or --limit run that skips this play.
+- name: Assert every node's cAdvisor metric groups are ones cAdvisor knows
+  ansible.builtin.assert:
+    that:
+      - (preflight_cadvisor_bad_groups | length) == 0
+    fail_msg: >-
+      node_observability_cadvisor_metrics names a group cAdvisor does not
+      accept on {{ preflight_cadvisor_bad_groups | join(', ') }}, and nothing
+      was changed on any host. Valid groups:
+      {{ preflight_cadvisor_metric_groups | join(', ') }}. Names are
+      case-sensitive (`diskIO`, `oom_event`).
+    success_msg: "every node's cAdvisor metric groups are valid (or left at the default)"
+  run_once: true
+
 # DNS before the registry: both are network checks, but this one fails on an
 # operator step that has to be fixed outside this repository (and outside this
 # run), so it is the more useful thing to learn first. The operator publishes

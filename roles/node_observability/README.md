@@ -18,6 +18,31 @@ container image preloads the controller expects to find on a node.
 `node-exporter` is **not** here: `roles/node_exporter` installs it on every
 host in the "Base system" play.
 
+## cAdvisor tuning
+
+The unit runs cAdvisor with `-docker_only=true`, explicit housekeeping
+intervals and `-enable_metrics=<groups>`. A stock cAdvisor exports every
+default metric group, and `-enable_metrics`, when set, replaces
+`-disable_metrics` entirely, so `node_observability_cadvisor_metrics` is the
+complete list. The default is `cpu, memory, network, diskIO, oom_event`: the
+controller's usage and bandwidth queries, the `ContainerMemoryUsage` alert, the
+"CS: Containers" dashboard (including its disk I/O panels) and the OOM queries.
+
+The `disk` group (`container_fs_usage_bytes`, `container_fs_limit_bytes`) is
+off by default. Provisioner-built nodes use Docker's containerd image store,
+where cAdvisor reports no per-container filesystem usage, so the group would
+only add series. Add `disk` to `node_observability_cadvisor_metrics` on a host
+that uses the overlay2 storage driver and whose controller reads
+`container_fs_usage_bytes`.
+
+An unknown group makes cAdvisor exit at startup, so `tasks/cadvisor_check.yml`
+(included by `tasks/cadvisor.yml`) asserts the list (non-empty, every entry in
+`node_observability_cadvisor_metric_groups`) and both intervals
+(`^[0-9]+(ms|s|m)$`) before it renders the unit; `roles/preflight` checks the
+groups across the inventory first. The valid-group list is tied to the pinned
+`cadvisor_image`. The scrape interval for the job lives in `roles/metrics`
+(`metrics_cadvisor_scrape_interval`).
+
 ## Container names are a contract
 
 The containers are named exactly `cadvisor` and `fluentd`. The controller's
@@ -134,6 +159,10 @@ task's name and the tag it pulls cannot drift apart.
 |---|---|---|
 | `node_observability_cadvisor_container` | `cadvisor` | Container name (contract — see above). |
 | `node_observability_fluentd_container` | `fluentd` | Container name (contract). |
+| `node_observability_cadvisor_metrics` | `[cpu, memory, network, diskIO, oom_event]` | cAdvisor metric groups, rendered as `-enable_metrics`. See "cAdvisor tuning". |
+| `node_observability_cadvisor_housekeeping_interval` | `10s` | cAdvisor `-housekeeping_interval`. |
+| `node_observability_cadvisor_max_housekeeping_interval` | `15s` | cAdvisor `-max_housekeeping_interval`. |
+| `node_observability_cadvisor_metric_groups` | the 22 groups of the pinned cAdvisor | Valid names for the list above; re-check when `cadvisor_image` moves. |
 | `node_observability_cadvisor_listen_ip` | `0.0.0.0` | cadvisor bind address (see above). |
 | `node_observability_fluentd_forward_bind` | `127.0.0.1` | fluentd forward bind — loopback only. |
 | `node_observability_fluentd_forward_port` | `9432` | fluentd forward source. Node-local (docker's log driver dials it on this host), so deliberately **not** in `cs_ports`. |

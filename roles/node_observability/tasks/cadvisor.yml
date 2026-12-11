@@ -5,6 +5,13 @@
     pull: not_present
   notify: Restart cadvisor
 
+# Before the unit is rendered: a group cAdvisor does not know makes it exit at
+# startup (a crashloop that pages NodeUp on every node), and a malformed
+# interval does the same. roles/preflight checks the groups across the whole
+# inventory first; this is the backstop for a run that skips that play.
+- name: Check the cadvisor settings
+  ansible.builtin.include_tasks: cadvisor_check.yml
+
 # Convergent by construction: the image tag is baked into the unit, so a bump
 # in versions.yml re-renders the unit and the handler restarts the container.
 # (v1 restarted cadvisor on every single converge instead.)
