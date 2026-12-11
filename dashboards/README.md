@@ -4,7 +4,7 @@ Importable dashboards for a ComputeStacks environment.
 
 | File | What it shows |
 |---|---|
-| `computestacks-containers.json` | Per-container CPU, memory, network and disk activity: an overview, a triage leaderboard, limit-reached signals (OOM kills, CPU throttling, memory limit hits, restarts) and per-container time series. |
+| `computestacks-containers.json` | Per-container CPU, memory, network and disk activity: an overview, a triage leaderboard, limit-reached signals (OOM kills, CPU throttling, memory near its limit, restarts) and per-container time series. |
 
 ## Importing
 

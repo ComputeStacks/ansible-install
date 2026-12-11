@@ -2,7 +2,7 @@
   "id": null,
   "uid": "cs-containers",
   "title": "ComputeStacks: Containers",
-  "description": "Per-container CPU, memory, network and disk activity for ComputeStacks nodes, from cAdvisor and node_exporter: an overview, a triage leaderboard, limit-reached signals (OOM kills, CPU throttling, memory limit hits, restarts) and per-container time series. Requires Grafana 11.1 or newer (variables use allowCustomValue) and the Prometheus labels region and node, which this repo's scrape configuration sets. The default of the 'Hide infra containers' box mirrors metrics_container_ignore_list in roles/metrics/defaults/main.yml; keep them in step. The writable-layer row needs cs-agent's metrics.textfile_dir and node_exporter's textfile collector.",
+  "description": "Per-container CPU, memory, network and disk activity for ComputeStacks nodes, from cAdvisor and node_exporter: an overview, a triage leaderboard, limit-reached signals (OOM kills, CPU throttling, memory near its limit, restarts) and per-container time series. Requires Grafana 11.1 or newer (variables use allowCustomValue) and the Prometheus labels region and node, which this repo's scrape configuration sets. The default of the 'Hide infra containers' box mirrors metrics_container_ignore_list in roles/metrics/defaults/main.yml; keep them in step. The writable-layer row needs cs-agent's metrics.textfile_dir and node_exporter's textfile collector.",
   "tags": [
     "computestacks"
   ],
@@ -665,7 +665,7 @@
       "id": 9,
       "type": "table",
       "title": "Container leaderboard",
-      "description": "One row per container, sorted by memory as a share of its limit. The Uptime column lists the 50 most recently started containers. A container missing from a column was outside that column's top 50 or has no limit set. Click a deployment, service or container to filter this dashboard to it.",
+      "description": "The containers nearest their memory or CPU limit, the busiest by CPU and the most throttled (up to 25 of each), sorted by memory as a share of its limit. Every column covers the same containers; a blank cell means the container has no limit set or no activity for that metric. Click a deployment, service or container to filter this dashboard to it.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -682,7 +682,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk(50, sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+          "expr": "(sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) and on(name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0)) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))))",
           "refId": "cpu",
           "instant": true,
           "range": false,
@@ -693,7 +693,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk(50, sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"})))",
+          "expr": "(sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))) and on(name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0)) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))))",
           "refId": "cpu_pct",
           "instant": true,
           "range": false,
@@ -704,7 +704,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk(50, sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))",
+          "expr": "(sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"})) and on(name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0)) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))))",
           "refId": "mem",
           "instant": true,
           "range": false,
@@ -715,7 +715,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk(50, sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0))",
+          "expr": "(sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0)) and on(name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0)) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))))",
           "refId": "mem_pct",
           "instant": true,
           "range": false,
@@ -726,7 +726,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk(50, sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+          "expr": "(sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) and on(name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0)) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))))",
           "refId": "throttle",
           "instant": true,
           "range": false,
@@ -737,7 +737,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (increase(container_oom_events_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range])) > 0",
+          "expr": "(sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (increase(container_oom_events_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range]))) > 0 and on(name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0)) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))))",
           "refId": "oom",
           "instant": true,
           "range": false,
@@ -748,7 +748,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk(50, sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_network_receive_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]) + rate(container_network_transmit_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+          "expr": "(sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_network_receive_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]) + rate(container_network_transmit_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) and on(name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0)) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))))",
           "refId": "net",
           "instant": true,
           "range": false,
@@ -759,7 +759,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk(50, sum by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_fs_reads_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]) + rate(container_fs_writes_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+          "expr": "(sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_fs_reads_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]) + rate(container_fs_writes_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) and on(name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0)) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))))",
           "refId": "io",
           "instant": true,
           "range": false,
@@ -770,7 +770,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "bottomk(50, time() - max by (name, node, region, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))",
+          "expr": "(time() - max by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"})) and on(name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0)) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) or topk(25, sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name, node, container_label_com_computestacks_deployment_id, container_label_com_computestacks_service_id) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))))",
           "refId": "uptime",
           "instant": true,
           "range": false,
@@ -797,6 +797,30 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Container"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 260
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Node"
+            },
+            "properties": [
+              {
+                "id": "custom.width",
+                "value": 200
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",
@@ -1153,23 +1177,21 @@
             "indexByName": {
               "Container": 0,
               "Node": 1,
-              "Region": 2,
-              "Deployment": 3,
-              "Service": 4,
-              "CPU (cores)": 5,
-              "CPU % of limit": 6,
-              "Memory": 7,
-              "Mem % of limit": 8,
-              "Throttled %": 9,
-              "OOM kills": 10,
-              "Net (rx+tx)": 11,
-              "Disk I/O": 12,
-              "Uptime": 13
+              "Deployment": 2,
+              "Service": 3,
+              "CPU (cores)": 4,
+              "CPU % of limit": 5,
+              "Memory": 6,
+              "Mem % of limit": 7,
+              "Throttled %": 8,
+              "OOM kills": 9,
+              "Net (rx+tx)": 10,
+              "Disk I/O": 11,
+              "Uptime": 12
             },
             "renameByName": {
               "name": "Container",
               "node": "Node",
-              "region": "Region",
               "container_label_com_computestacks_deployment_id": "Deployment",
               "container_label_com_computestacks_service_id": "Service",
               "Value #cpu": "CPU (cores)",
@@ -1233,7 +1255,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk($topn, sum by (name) (increase(container_oom_events_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) > 0",
+          "expr": "sum by (name) (increase(container_oom_events_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) > 0 and on(name) topk($topn, sum by (name) (increase(container_oom_events_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -1313,7 +1335,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk($topn, sum by (name) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+          "expr": "sum by (name) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / sum by (name) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (rate(container_cpu_cfs_throttled_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())) / sum by (name) (rate(container_cpu_cfs_periods_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -1404,7 +1426,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk($topn, sum by (name) (rate(container_cpu_cfs_throttled_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+          "expr": "sum by (name) (rate(container_cpu_cfs_throttled_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (rate(container_cpu_cfs_throttled_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -1464,8 +1486,8 @@
     {
       "id": 14,
       "type": "timeseries",
-      "title": "Memory limit hits (failcnt)",
-      "description": "Times the container reached its memory limit. This usually comes before an OOM kill.",
+      "title": "Near memory limit (>90%)",
+      "description": "Containers whose working set is above 90% of their memory limit. These containers are at risk of an OOM kill.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1483,7 +1505,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk($topn, sum by (name) (increase(container_memory_failcnt{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) > 0",
+          "expr": "sum by (name) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) > 0.9 and on(name) topk($topn, sum by (name) (max_over_time(container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())) / sum by (name) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} @ end() > 0))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -1492,10 +1514,10 @@
       ],
       "fieldConfig": {
         "defaults": {
-          "unit": "short",
+          "unit": "percentunit",
           "custom": {
-            "drawStyle": "bars",
-            "fillOpacity": 60,
+            "drawStyle": "line",
+            "fillOpacity": 8,
             "lineWidth": 1,
             "showPoints": "never",
             "spanNulls": false,
@@ -1514,7 +1536,9 @@
               }
             ]
           },
-          "min": 0,
+          "min": 0.9,
+          "max": 1,
+          "noValue": "No container above 90% of its memory limit",
           "color": {
             "mode": "palette-classic"
           }
@@ -1527,8 +1551,9 @@
           "placement": "bottom",
           "showLegend": true,
           "calcs": [
-            "sum",
-            "max"
+            "mean",
+            "max",
+            "lastNotNull"
           ],
           "sortBy": "Max",
           "sortDesc": true
@@ -1561,7 +1586,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk($topn, sum by (name) (changes(container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) > 0",
+          "expr": "sum by (name) (changes(container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) > 0 and on(name) topk($topn, sum by (name) (changes(container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -1593,6 +1618,7 @@
             ]
           },
           "min": 0,
+          "noValue": "No restarts",
           "color": {
             "mode": "palette-classic"
           }
@@ -1652,7 +1678,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk($topn, sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -1684,7 +1710,6 @@
             ]
           },
           "min": 0,
-          "decimals": 2,
           "color": {
             "mode": "palette-classic"
           }
@@ -1732,7 +1757,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk($topn, sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"})))",
+          "expr": "sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) / (sum by (name) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) / sum by (name) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"})) and on(name) topk($topn, sum by (name) (rate(container_cpu_usage_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())) / (sum by (name) (container_spec_cpu_quota{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} @ end() > 0) / sum by (name) (container_spec_cpu_period{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} @ end())))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -1865,7 +1890,6 @@
             ]
           },
           "min": 0,
-          "decimals": 2,
           "color": {
             "mode": "palette-classic"
           }
@@ -1925,7 +1949,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk($topn, sum by (name) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))",
+          "expr": "sum by (name) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) and on(name) topk($topn, sum by (name) (avg_over_time(container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -2004,7 +2028,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk($topn, sum by (name) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0))",
+          "expr": "sum by (name) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) / sum by (name) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) and on(name) topk($topn, sum by (name) (max_over_time(container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())) / sum by (name) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} @ end() > 0))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -2195,7 +2219,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "topk($topn, sum by (name) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))",
+          "expr": "sum by (name) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) and on(name) topk($topn, sum by (name) (avg_over_time(container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -2206,7 +2230,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (name) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) and on (name) topk($topn, sum by (name) (container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}))",
+          "expr": "sum by (name) (container_spec_memory_limit_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"} > 0) and on (name) topk($topn, sum by (name) (avg_over_time(container_memory_working_set_bytes{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
           "refId": "B",
           "instant": false,
           "range": true,
@@ -2327,7 +2351,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "topk($topn, sum by (name) (rate(container_network_receive_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+              "expr": "sum by (name) (rate(container_network_receive_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (rate(container_network_receive_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
               "refId": "A",
               "instant": false,
               "range": true,
@@ -2406,7 +2430,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "topk($topn, sum by (name) (rate(container_network_transmit_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+              "expr": "sum by (name) (rate(container_network_transmit_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (rate(container_network_transmit_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
               "refId": "A",
               "instant": false,
               "range": true,
@@ -2573,7 +2597,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "topk($topn, sum by (name) (rate(container_network_receive_errors_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]) + rate(container_network_transmit_errors_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) > 0",
+              "expr": "sum by (name) (rate(container_network_receive_errors_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]) + rate(container_network_transmit_errors_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) > 0 and on(name) topk($topn, sum by (name) (rate(container_network_receive_errors_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end()) + rate(container_network_transmit_errors_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
               "refId": "A",
               "instant": false,
               "range": true,
@@ -2653,7 +2677,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "topk($topn, sum by (name) (rate(container_network_receive_packets_dropped_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]) + rate(container_network_transmit_packets_dropped_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]))) > 0",
+              "expr": "sum by (name) (rate(container_network_receive_packets_dropped_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval]) + rate(container_network_transmit_packets_dropped_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) > 0 and on(name) topk($topn, sum by (name) (rate(container_network_receive_packets_dropped_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end()) + rate(container_network_transmit_packets_dropped_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
               "refId": "A",
               "instant": false,
               "range": true,
@@ -2748,7 +2772,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "topk($topn, sum by (name) (rate(container_fs_reads_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+              "expr": "sum by (name) (rate(container_fs_reads_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (rate(container_fs_reads_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
               "refId": "A",
               "instant": false,
               "range": true,
@@ -2827,7 +2851,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "topk($topn, sum by (name) (rate(container_fs_writes_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+              "expr": "sum by (name) (rate(container_fs_writes_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (rate(container_fs_writes_bytes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
               "refId": "A",
               "instant": false,
               "range": true,
@@ -2906,7 +2930,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "topk($topn, sum by (name) (rate(container_fs_reads_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+              "expr": "sum by (name) (rate(container_fs_reads_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (rate(container_fs_reads_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
               "refId": "A",
               "instant": false,
               "range": true,
@@ -2985,7 +3009,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "topk($topn, sum by (name) (rate(container_fs_writes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])))",
+              "expr": "sum by (name) (rate(container_fs_writes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (rate(container_fs_writes_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
               "refId": "A",
               "instant": false,
               "range": true,
@@ -3061,7 +3085,7 @@
           "id": 36,
           "type": "stat",
           "title": "Scanner status",
-          "description": "Per-container values need cs-agent's metrics.textfile_dir set and node_exporter's textfile collector pointed at that directory. Nodes on overlay2 storage report cs_container_writable_scan_supported 0 and no per-container values.",
+          "description": "Not exported means no node reports the writable-layer scanner. To enable it, set cs-agent's metrics.textfile_dir and point node_exporter's textfile collector at that directory. Nodes on overlay2 storage report cs_container_writable_scan_supported 0 and no per-container values.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -3115,7 +3139,7 @@
               "color": {
                 "mode": "thresholds"
               },
-              "noValue": "Metric not exported. Per-container values need cs-agent's metrics.textfile_dir set and node_exporter's textfile collector pointed at that directory. Nodes on overlay2 storage report cs_container_writable_scan_supported 0 and no per-container values."
+              "noValue": "Not exported"
             },
             "overrides": [
               {
@@ -3397,7 +3421,7 @@
               "color": {
                 "mode": "thresholds"
               },
-              "noValue": "No data. Scanner not enabled, or the node uses overlay2."
+              "noValue": "No data"
             },
             "overrides": []
           },
@@ -3410,7 +3434,7 @@
               "values": false
             },
             "orientation": "horizontal",
-            "displayMode": "gradient",
+            "displayMode": "basic",
             "valueMode": "color",
             "showUnfilled": true,
             "namePlacement": "auto",
@@ -3442,7 +3466,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "topk($topn, sum by (name) (cs_container_writable_bytes{region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\", name!~\"$ignore\"}))",
+              "expr": "sum by (name) (cs_container_writable_bytes{region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\", name!~\"$ignore\"}) and on(name) topk($topn, sum by (name) (avg_over_time(cs_container_writable_bytes{region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\", name!~\"$ignore\"}[$__range] @ end())))",
               "refId": "A",
               "instant": false,
               "range": true,
@@ -3520,7 +3544,7 @@
                 "type": "prometheus",
                 "uid": "${datasource}"
               },
-              "expr": "topk($topn, sum by (name) (cs_container_writable_inodes{region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\", name!~\"$ignore\"}))",
+              "expr": "sum by (name) (cs_container_writable_inodes{region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\", name!~\"$ignore\"}) and on(name) topk($topn, sum by (name) (avg_over_time(cs_container_writable_inodes{region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\", name!~\"$ignore\"}[$__range] @ end())))",
               "refId": "A",
               "instant": false,
               "range": true,
@@ -3618,7 +3642,8 @@
               },
               "color": {
                 "mode": "thresholds"
-              }
+              },
+              "noValue": "No data"
             },
             "overrides": []
           },
@@ -3631,7 +3656,7 @@
               "values": false
             },
             "orientation": "horizontal",
-            "displayMode": "gradient",
+            "displayMode": "basic",
             "valueMode": "color",
             "showUnfilled": true,
             "namePlacement": "auto",
@@ -3642,7 +3667,7 @@
           }
         }
       ],
-      "description": "Data written inside containers outside volumes, from cs-agent's scanner. Per-container values need cs-agent's metrics.textfile_dir set and node_exporter's textfile collector pointed at that directory. Nodes on overlay2 storage report cs_container_writable_scan_supported 0 and no per-container values."
+      "description": "Data written inside containers outside volumes, from cs-agent's scanner. Not exported means no node reports the writable-layer scanner. To enable it, set cs-agent's metrics.textfile_dir and point node_exporter's textfile collector at that directory. Nodes on overlay2 storage report cs_container_writable_scan_supported 0 and no per-container values."
     }
   ]
 }
