@@ -15,6 +15,8 @@
 #     `controller_acked`, exit 3 and error documents;
 #   * agent.yml's immutable keys (cs_agent_immutable_changes), including a
 #     backups_key that gained a trailing newline, and that no value leaks;
+#   * when a run would close the old admin path (cs_agent_admin_http_closing)
+#     and when the controller's answer allows it (cs_agent_fleet_close_ready);
 #   * the pending OS updates, dockerd's start time and the docker_tls files
 #     newer than it;
 #   * which playbook owns a state.json (R7).
@@ -195,6 +197,52 @@
           - mn_blank | cs_agent_immutable_changes(mn_current, allow_admin_hash_reopen=true) == []
           - mn_blank | cs_agent_immutable_changes(mn_many_txt, allow_admin_hash_reopen=true) | map(attribute='key') | list ==
             ['store.data_dir', 'backups.borg.ssh.host_path']
+        quiet: true
+
+    # tasks/admin_http_close_check.yml: when a run would close the old admin
+    # path, and when the controller's answer lets it.
+    - name: "Assert: closing the old admin path is detected, and an already-closed node is not re-checked"
+      vars:
+        mn_current: "{{ lookup('ansible.builtin.file', mn_fixtures ~ '/agent_current.yml') }}"
+        mn_blank: "{{ lookup('ansible.builtin.file', mn_fixtures ~ '/agent_render_admin_blank.yml') }}"
+        mn_nokey: "store:\n  data_dir: /var/lib/computestacks\nmetadata:\n  listen_addr: 10.100.0.5:8500\n"
+        mn_null: "metadata:\n  admin_token_hash: ~\n"
+      ansible.builtin.assert:
+        that:
+          # admin HTTP on: never closing, whatever the node has
+          - not (mn_current | cs_agent_admin_http_closing(true))
+          - not (none | cs_agent_admin_http_closing(true))
+          - not (mn_current | cs_agent_admin_http_closing('true'))
+          # off, and the node still carries a hash: closing
+          - mn_current | cs_agent_admin_http_closing(false)
+          - mn_current | cs_agent_admin_http_closing('false')
+          # off on a node with no agent.yml yet, or an empty one: closing (refused later)
+          - none | cs_agent_admin_http_closing(false)
+          - "'' | cs_agent_admin_http_closing(false)"
+          # off, and the key is missing: treated as closing
+          - mn_nokey | cs_agent_admin_http_closing(false)
+          # off, and already closed ("" or null): no query
+          - not (mn_blank | cs_agent_admin_http_closing(false))
+          - not (mn_null | cs_agent_admin_http_closing(false))
+        quiet: true
+
+    - name: "Assert: only `fleet fresh` on the last line lets the path close"
+      ansible.builtin.assert:
+        that:
+          - "['fleet fresh'] | cs_agent_fleet_close_ready"
+          - "['booting...', 'fleet fresh', '', '  '] | cs_agent_fleet_close_ready"
+          - "'fleet fresh\n' | cs_agent_fleet_close_ready"
+          - "['  fleet fresh  '] | cs_agent_fleet_close_ready"
+          - not ([] | cs_agent_fleet_close_ready)
+          - not (none | cs_agent_fleet_close_ready)
+          - not (['', ' '] | cs_agent_fleet_close_ready)
+          - not (['missing'] | cs_agent_fleet_close_ready)
+          - not (['fleet stale'] | cs_agent_fleet_close_ready)
+          - not (['http_admin fresh'] | cs_agent_fleet_close_ready)
+          - not (['http_admin stale'] | cs_agent_fleet_close_ready)
+          - not (['fleet fresh', 'Traceback'] | cs_agent_fleet_close_ready)
+          - not (['fleet fresh!'] | cs_agent_fleet_close_ready)
+          - not (['fleet  fresh'] | cs_agent_fleet_close_ready)
         quiet: true
 
     # ======================================================================

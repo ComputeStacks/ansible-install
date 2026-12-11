@@ -271,7 +271,11 @@ datachannel backfill.
 
 Re-enroll a node on its own with `--tags enroll`: the `agent.yml` render carries
 the same tag so the fetched hash is written out and the service restarted.
-`tasks/read_token_hash.yml` (also tagged) pre-seeds the hash from whatever is
+`tasks/main.yml` includes `read_token_hash.yml`, `admin_http_close_check.yml`,
+`enroll.yml`, `fleet_root.yml` and `fleet_enroll.yml` with
+`apply: {tags: [enroll]}`, so their tasks run under `--tags enroll` too (an
+include's own `tags` do not reach the tasks it includes).
+`tasks/read_token_hash.yml` pre-seeds the hash from whatever is
 already in `agent.yml`, so a converge that does not re-enroll can never
 re-render the file with an empty hash — an empty hash disables the admin scope
 and the controller loses the node.
@@ -300,11 +304,23 @@ nothing. The role then
   enrolls; the quick fix for the controller's 7-day certificate warning).
 
 The old admin token hash stays until the fleet is flipped. `cs_agent_admin_http:
-false` (per node, after it has run on the fleet channel for a while) renders
-`metadata.admin_token_hash: ""`, closing the old `:8500` admin path, and skips
-`enroll.yml`'s hash read so a converge cannot reopen it. maintain-nodes'
-immutable-key guard allows exactly that change (non-empty hash to empty) and
-refuses every other change to the key.
+false` (per node, in its `host_vars`, after it has run on the fleet channel for
+a while) renders `metadata.admin_token_hash: ""`, closing the old `:8500` admin
+path, and skips `enroll.yml`'s hash read so a converge cannot reopen it.
+maintain-nodes' immutable-key guard allows exactly that change (non-empty hash
+to empty) and refuses every other change to the key.
+
+`tasks/admin_http_close_check.yml` guards the close. When a run would close the
+path (admin HTTP off, and the node has no `agent.yml` yet or still carries a
+hash), it asks the controller (`cstacks runner`, read-only, check-mode safe;
+up to 3 attempts 15 s apart) for the node's `control_transport` and whether its
+fleet stream is fresh, and refuses unless the answer is `fleet fresh`. Nothing
+is changed on a refusal. A node already closed (hash `""`) converges without
+the query; a brand-new node with `cs_agent_admin_http: false` is refused, since
+it cannot be on the fleet channel yet. maintain-nodes runs the check before the
+hold (fleet-wide preflight and again per node); `site.yml`, `add-region.yml`
+and the converge run it before `agent.yml` renders, unless maintain-nodes
+already checked the node in this run.
 
 ## agent.yml schema notes
 
@@ -337,7 +353,7 @@ containers.
 | `cs_agent_allow_downgrade` | `true` | Let a pinned install move the agent to an older version. `maintain-nodes.yml` passes `false`. |
 | `cs_agent_apt_repo` / `cs_agent_apt_key_url` | versions.yml | Repository and signing key. |
 | `cs_agent_listen_addr` | derived | Metadata front-door bind address (see above). |
-| `cs_agent_admin_http` | `true` | `false` renders an empty `metadata.admin_token_hash` and skips the controller hash read (closes the old admin path). |
+| `cs_agent_admin_http` | `true` | `false` renders an empty `metadata.admin_token_hash` and skips the controller hash read (closes the old admin path). Set per node; refused unless the controller has the node on a fresh fleet stream. |
 | `cs_agent_fleet_address` / `cs_agent_fleet_server_name` | `""` / host part of the address | Fleet channel endpoint; empty address disables the channel, the root cert copy and enrollment. |
 | `cs_agent_fleet_dir` / `cs_agent_fleet_root` | `/etc/computestacks/fleet` / `<dir>/root.pem` | Where the agent keeps its fleet key, certificate and the root. |
 | `fleet_force_reenroll` | `false` | Enroll even with a valid certificate (`playbooks/fleet-reenroll.yml`). |

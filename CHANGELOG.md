@@ -2,6 +2,17 @@
 
 ## December 10, 2026
 
+* **Closing the old admin path is guarded.** A run with
+  `cs_agent_admin_http: false` that would blank a node's admin token hash
+  (or render a new node without one) first asks the controller, and refuses,
+  changing nothing, unless the node is on the `fleet` transport with a fresh
+  stream. Set it per node in `host_vars`. Nodes already closed are not
+  queried.
+* **`--tags enroll` no longer blanks the admin token hash.** The tag did not
+  reach the tasks that read the current hash and fetch it from the
+  controller, so a `--tags enroll` run rendered `agent.yml` with an empty
+  `metadata.admin_token_hash` on an admin-HTTP node, locking the controller
+  out. Those tasks (and the fleet enrollment) now run under the tag.
 * **Fleet certificate renewal window is 7 days.** `cs_agent_fleet_renew_seconds`
   is 604800 (was one day), matching the controller's 7-day warning, so a
   converge re-enrolls a node only once cs-agent's own renewal has failed.

@@ -9,8 +9,9 @@
 #
 # `cstacks` is installed on the controller by roles/controller; roles/validate
 # checks enrollment end to end. Run these tasks on their own with
-# `--tags enroll` (the agent.yml render carries the same tag, so the fetched
-# hash is written out and the service restarted).
+# `--tags enroll`: main.yml's include applies the tag to them (and to
+# read_token_hash.yml before them), and the agent.yml render carries it too,
+# so the fetched hash is written out and the service restarted.
 #
 # The fleet channel enrolls separately (fleet_enroll.yml); this hash path stays
 # until the old admin API is removed.

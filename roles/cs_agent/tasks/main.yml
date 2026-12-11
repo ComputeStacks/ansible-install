@@ -120,8 +120,27 @@
       # Same trap as roles/docker_tls/tasks/issue.yml.
       delegate_to: "{{ cs_site_backup_hosts.get(cs_site, inventory_hostname) }}"
 
+# `apply` on every enroll-path include: an include_tasks' own `tags` select
+# the include but do not reach the tasks it includes, so without it
+# `--tags enroll` skipped them and still ran the tagged "Deploy agent.yml",
+# rendering an empty admin token hash.
 - name: Read the admin token hash already present in agent.yml
-  ansible.builtin.include_tasks: read_token_hash.yml
+  ansible.builtin.include_tasks:
+    file: read_token_hash.yml
+    apply:
+      tags: [enroll]
+  tags: [enroll]
+
+# Before anything renders: cs_agent_admin_http: false on a node that still
+# carries a hash would close the old admin path, and is refused unless the
+# controller has the node on a fresh fleet stream. maintain-nodes already
+# checked right before the hold (immutable_check.yml); not again here.
+- name: Check that closing the old admin path is safe
+  ansible.builtin.include_tasks:
+    file: admin_http_close_check.yml
+    apply:
+      tags: [enroll]
+  when: not (cs_agent_admin_close_checked | default(false) | bool)
   tags: [enroll]
 
 # maintain-nodes read this node's hash moments ago, in its pre-hold check
@@ -129,7 +148,10 @@
 # controller's Rails again. Nothing between that check and here writes the
 # Node row. Any other caller has no handed-over hash and reads it fresh.
 - name: Fetch this node's admin token hash from the controller
-  ansible.builtin.include_tasks: enroll.yml
+  ansible.builtin.include_tasks:
+    file: enroll.yml
+    apply:
+      tags: [enroll]
   when: cs_agent_prehold_token_hash | default('') | length == 0
   tags: [enroll]
 
@@ -141,7 +163,10 @@
   tags: [enroll]
 
 - name: Install the fleet root certificate
-  ansible.builtin.include_tasks: fleet_root.yml
+  ansible.builtin.include_tasks:
+    file: fleet_root.yml
+    apply:
+      tags: [enroll]
   when: cs_agent_fleet_address | length > 0
   tags: [enroll]
 
@@ -171,6 +196,9 @@
 # After the unit is up so `cs-agent enroll` finds agent.yml (with its fleet
 # block) and the root certificate in place.
 - name: Enroll on the fleet channel
-  ansible.builtin.include_tasks: fleet_enroll.yml
+  ansible.builtin.include_tasks:
+    file: fleet_enroll.yml
+    apply:
+      tags: [enroll]
   when: cs_agent_fleet_address | length > 0
   tags: [enroll]

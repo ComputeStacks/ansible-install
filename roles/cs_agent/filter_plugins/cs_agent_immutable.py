@@ -18,8 +18,11 @@ it takes the hold, to touch a node whose render would move any of these:
                              allowed change is from a non-empty hash to ""
                              (`allow_admin_hash_blank`, set when the node has
                              `cs_agent_admin_http: false`): that deliberately
-                             closes the old admin path once the fleet channel
-                             carries the node.
+                             closes the old admin path. This gate only allows
+                             the blanking; tasks/admin_http_close_check.yml
+                             enforces its precondition -- the controller has
+                             the node on the `fleet` transport with a fresh
+                             stream -- before any run renders it.
 * metadata.listen_addr       the metadata front door customer containers and
                              the controller dial.
 * backups.key                the borg passphrase every existing repository on
@@ -29,6 +32,10 @@ it takes the hold, to touch a node whose render would move any of these:
                              the node unreadable to the agent.
 * backups.borg.ssh.{user, host, port, host_path}
                              where those repositories live.
+
+cs_agent_admin_http_closing and cs_agent_fleet_close_ready are that
+precondition's two pure halves: whether this run would close the path, and
+whether the controller's answer allows it.
 
 The comparison is by sha256 of each value's canonical JSON, so the result --
 and therefore any message built from it -- carries key NAMES only, never a
@@ -138,8 +145,54 @@ def immutable_changes(current, rendered, keys=None, allow_admin_hash_blank=False
     return out
 
 
+def _as_bool(value):
+    if isinstance(value, str):
+        return value.strip().lower() in ("1", "true", "yes", "on", "y")
+    return bool(value)
+
+
+def admin_http_closing(current, admin_http):
+    """True when a render with this `admin_http` would close the old admin path.
+
+    `current` is the node's agent.yml text, or None when it has none yet.
+    Closing means admin_http is false AND the node does not already carry an
+    empty metadata.admin_token_hash: no agent.yml (a new node), an empty file,
+    a non-empty hash, or no such key at all (conservative: nothing proves the
+    path is closed, so the caller checks). A key already "" (or null) is a
+    path closed by an earlier run; converging it again changes nothing.
+    """
+    if _as_bool(admin_http):
+        return False
+    if current is None:
+        return True
+    value = _get(_load(current), "metadata.admin_token_hash")
+    if value is _ABSENT:
+        return True
+    return _digest(value) != _digest("")
+
+
+def fleet_close_ready(lines):
+    """True only when the last non-blank line is exactly `fleet fresh`.
+
+    `lines` is the stdout_lines (or stdout) of admin_http_close_check.yml's
+    controller query, which prints `missing` or `<control_transport>
+    <fresh|stale>`. Anything else -- no output, `http_admin fresh`,
+    `fleet stale`, a stack trace -- is not ready.
+    """
+    if lines is None:
+        return False
+    if isinstance(lines, (bytes, bytearray)):
+        lines = lines.decode("utf-8", "replace")
+    if isinstance(lines, str):
+        lines = lines.splitlines()
+    nonblank = [str(line).strip() for line in lines if str(line).strip()]
+    return bool(nonblank) and nonblank[-1] == "fleet fresh"
+
+
 class FilterModule(object):
     def filters(self):
         return {
             "cs_agent_immutable_changes": immutable_changes,
+            "cs_agent_admin_http_closing": admin_http_closing,
+            "cs_agent_fleet_close_ready": fleet_close_ready,
         }

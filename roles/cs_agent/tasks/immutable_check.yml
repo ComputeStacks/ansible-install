@@ -16,7 +16,10 @@
 # task that touches the file's content is no_log: it holds the borg
 # passphrase and the token hash, and the comparison yields key NAMES only.
 #
-# Check-mode safe (the enroll query runs with check_mode: false).
+# Also refuses closing the old admin path unless the controller has the node
+# on a fresh fleet stream (admin_http_close_check.yml).
+#
+# Check-mode safe (the controller queries run with check_mode: false).
 #
 # Sets: cs_agent_immutable_problems  [{key, change}] (empty when none)
 
@@ -33,6 +36,14 @@
       enrolled nodes only; finish the node with site.yml / add-region.yml.
       Nothing was changed.
     quiet: true
+
+# Closing the old admin path (cs_agent_admin_http: false on a node that still
+# carries a hash) needs the controller to have the node on a fresh fleet
+# stream; the comparison below only allows the blanking. Always queries when
+# closing -- the fleet-wide preflight and again right before the hold -- and
+# leaves cs_agent_admin_close_checked for this run's converge (main.yml).
+- name: Check that closing the old admin path is safe
+  ansible.builtin.include_tasks: admin_http_close_check.yml
 
 - name: Fetch this node's admin token hash from the controller
   ansible.builtin.include_tasks: enroll.yml

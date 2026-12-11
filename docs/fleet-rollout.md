@@ -38,9 +38,12 @@ the flip is a controller admin action. The role details are in
    `rake "fleet:flip[<hostname>,fleet]"`). The controller now reaches the agent
    through the gateway. Do one node first and watch it.
 4. **Soak about 7 days.** Leave it on `fleet` and watch for the alerts below.
-   Optionally close the old path on this node afterwards with
-   `cs_agent_admin_http: false` for it (renders an empty
-   `metadata.admin_token_hash`).
+   Optionally close the old path on this node afterwards: set
+   `cs_agent_admin_http: false` in this node's `host_vars` (per node, never a
+   group) and converge it. That renders an empty `metadata.admin_token_hash`.
+   The run first asks the controller for the node's transport and stream and
+   refuses, changing nothing, unless the node is on `fleet` with a fresh
+   stream; re-run once it is.
 5. **Docker certificates by agent (optional, per node).** Node page, "Docker
    certs by agent" on (or `rake "fleet:docker_certs[<hostname>,on]"`). The agent
    then renews dockerd's TLS certificates itself. When a new certificate

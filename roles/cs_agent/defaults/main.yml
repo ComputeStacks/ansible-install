@@ -262,7 +262,9 @@ fleet_force_reenroll: false
 # --- the old admin path ----------------------------------------------------
 # true (default): agent.yml carries metadata.admin_token_hash and the
 # controller reaches the node's :8500 admin API with that Bearer. false: the
-# hash renders empty and the old path is closed. Set false per node only once
-# the fleet channel has carried it (cs-agent Phase 4 rollout); the
+# hash renders empty and the old path is closed. Set false per node (its
+# host_vars, never a group) only once the fleet channel carries it (cs-agent
+# Phase 4 rollout): tasks/admin_http_close_check.yml refuses the close unless
+# the controller reports the node on `fleet` with a fresh stream, and the
 # immutable-key guard allows exactly that change.
 cs_agent_admin_http: true
