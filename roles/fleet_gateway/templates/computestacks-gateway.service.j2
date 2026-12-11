@@ -16,7 +16,10 @@ ExecStartPre=-/usr/bin/env sh -c '/usr/bin/env docker rm {{ fleet_gateway_contai
 # networking is also how the gateway reaches the loopback-bound database.
 # The CA directory is mounted at the path FLEET_CA_DIR names; the socket
 # directory at the same path on both sides, as in the portal.
+# --user 0:0: the image defaults to a non-root user, but the mounted
+# directories are root-owned 0700/0750 and the portal reaches the socket as root.
 ExecStart=/usr/bin/env docker run --rm --name {{ fleet_gateway_container_name }} \
+      --user 0:0 \
       --log-driver=journald \
       --network=host \
       --label com.computestacks.role=system \
