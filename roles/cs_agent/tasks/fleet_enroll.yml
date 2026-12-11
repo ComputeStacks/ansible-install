@@ -61,11 +61,15 @@
           Fleet::EnrollmentToken.
       no_log: true
 
+    # --force: we only get here when enrolling is needed, and the near-expiry
+    # and re-enroll cases still have a date-valid certificate on disk, which
+    # cs-agent enroll otherwise refuses to replace.
     - name: Run cs-agent enroll
       ansible.builtin.command:
         argv:
           - cs-agent
           - enroll
+          - --force
           - --token
           - "{{ cs_agent_fleet_token.stdout_lines | last | trim }}"
       register: cs_agent_fleet_enroll_run
