@@ -35,7 +35,10 @@
     # Prints `missing` (no Node row by that hostname) or
     # `<control_transport> <fresh|stale>`. Retried: right after an agent
     # restart the stream takes a few seconds to come back. failed_when: false
-    # so a runner error reaches the assert below with its output.
+    # so a runner error reaches the assert below with its output; running out
+    # of retries marks the task failed whatever failed_when says, so
+    # ignore_errors lets the assert below report it (as
+    # roles/node_upgrade/tasks/hold.yml does).
     - name: Read this node's control transport and fleet stream state from the controller
       ansible.builtin.command:
         argv:
@@ -54,6 +57,7 @@
       until: cs_agent_close_state.stdout_lines | default([]) | cs_agent_fleet_close_ready
       retries: 2
       delay: 15
+      ignore_errors: true
 
     - name: Gate - only a node on a fresh fleet stream may close its old admin path
       ansible.builtin.assert:
