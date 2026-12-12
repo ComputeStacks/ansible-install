@@ -1567,8 +1567,8 @@
     {
       "id": 15,
       "type": "timeseries",
-      "title": "Container restarts",
-      "description": "Container starts detected in each interval; repeated starts point to a restart loop, including OOM-kill restarts.",
+      "title": "Container starts",
+      "description": "Containers that started in each interval: restarts of an existing container and newly created containers (deploys, rebuilds, restarts that recreate the container). Repeated starts of one name point to a restart loop.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
@@ -1586,7 +1586,7 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "sum by (name) (changes(container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) > 0 and on(name) topk($topn, sum by (name) (changes(container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
+          "expr": "count by (name) ((time() - container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) < $__interval_ms / 1000) and on(name) topk($topn, max by (name) (max_over_time(container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -1618,7 +1618,7 @@
             ]
           },
           "min": 0,
-          "noValue": "No restarts",
+          "noValue": "No container starts",
           "color": {
             "mode": "palette-classic"
           }
@@ -1631,8 +1631,7 @@
           "placement": "bottom",
           "showLegend": true,
           "calcs": [
-            "sum",
-            "max"
+            "sum"
           ],
           "sortBy": "Max",
           "sortDesc": true
