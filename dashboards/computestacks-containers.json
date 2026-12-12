@@ -1604,7 +1604,7 @@
             "spanNulls": false,
             "lineInterpolation": "linear",
             "stacking": {
-              "mode": "none",
+              "mode": "normal",
               "group": "A"
             }
           },
