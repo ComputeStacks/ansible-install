@@ -1,5 +1,14 @@
 # Changelog
 
+## December 17, 2026
+
+* **cAdvisor exports per-container stall time (PSI).** `pressure` joins
+  the default `node_observability_cadvisor_metrics`, adding
+  `container_pressure_{cpu,memory,io}_{waiting,stalled}_seconds_total`: six
+  series per container, about 8% more. Memory stall time shows sites slowed
+  by reclaim that never hit their memory limit. A converge re-renders the
+  unit and restarts cAdvisor.
+
 ## December 11, 2026
 
 * **A Grafana dashboard for containers ships in `dashboards/`.** Import

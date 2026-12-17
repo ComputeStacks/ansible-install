@@ -28,6 +28,9 @@ node_observability_cadvisor_listen_ip: "0.0.0.0"
 #   diskIO     container_fs_reads/writes(_bytes)_total (the dashboard's disk
 #              I/O panels)
 #   oom_event  container_oom_events_total (OOM queries)
+#   pressure   container_pressure_{cpu,memory,io}_{waiting,stalled}_seconds_total
+#              (PSI; the dashboard's memory stall panel). 6 series per
+#              container, about 8% of the total; cAdvisor has no finer switch
 # container_last_seen and container_spec_memory_limit_bytes need no group.
 #
 # `disk` (container_fs_usage_bytes / container_fs_limit_bytes) is OFF on
@@ -46,6 +49,7 @@ node_observability_cadvisor_metrics:
   - network
   - diskIO
   - oom_event
+  - pressure
 
 # Housekeeping: how often cAdvisor samples each container. It lengthens the
 # interval (up to the max) only while a container's stats are unchanged.

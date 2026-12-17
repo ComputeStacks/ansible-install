@@ -24,9 +24,12 @@ The unit runs cAdvisor with `-docker_only=true`, explicit housekeeping
 intervals and `-enable_metrics=<groups>`. A stock cAdvisor exports every
 default metric group, and `-enable_metrics`, when set, replaces
 `-disable_metrics` entirely, so `node_observability_cadvisor_metrics` is the
-complete list. The default is `cpu, memory, network, diskIO, oom_event`: the
+complete list. The default is `cpu, memory, network, diskIO, oom_event, pressure`: the
 controller's usage and bandwidth queries, the `ContainerMemoryUsage` alert, the
-"CS: Containers" dashboard (including its disk I/O panels) and the OOM queries.
+"CS: Containers" dashboard (including its disk I/O and memory stall panels) and
+the OOM queries. `pressure` (PSI stall time) costs six series per container,
+about 8% of the total; it shows containers slowed by memory reclaim that never
+reach their memory limit.
 
 The `disk` group (`container_fs_usage_bytes`, `container_fs_limit_bytes`) is
 off by default. Provisioner-built nodes use Docker's containerd image store,
@@ -159,7 +162,7 @@ task's name and the tag it pulls cannot drift apart.
 |---|---|---|
 | `node_observability_cadvisor_container` | `cadvisor` | Container name (contract — see above). |
 | `node_observability_fluentd_container` | `fluentd` | Container name (contract). |
-| `node_observability_cadvisor_metrics` | `[cpu, memory, network, diskIO, oom_event]` | cAdvisor metric groups, rendered as `-enable_metrics`. See "cAdvisor tuning". |
+| `node_observability_cadvisor_metrics` | `[cpu, memory, network, diskIO, oom_event, pressure]` | cAdvisor metric groups, rendered as `-enable_metrics`. See "cAdvisor tuning". |
 | `node_observability_cadvisor_housekeeping_interval` | `10s` | cAdvisor `-housekeeping_interval`. |
 | `node_observability_cadvisor_max_housekeeping_interval` | `15s` | cAdvisor `-max_housekeeping_interval`. |
 | `node_observability_cadvisor_metric_groups` | the 22 groups of the pinned cAdvisor | Valid names for the list above; re-check when `cadvisor_image` moves. |

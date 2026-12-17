@@ -33,7 +33,7 @@
           - "'-docker_only=true' in cu_lines"
           - "'-housekeeping_interval=10s' in cu_lines"
           - "'-max_housekeeping_interval=15s' in cu_lines"
-          - "'-enable_metrics=cpu,memory,network,diskIO,oom_event' in cu_lines"
+          - "'-enable_metrics=cpu,memory,network,diskIO,oom_event,pressure' in cu_lines"
           - "('-port=' ~ cs_ports.cadvisor) in cu_lines"
           - cu_lines | select('match', '^-disable_metrics') | list | length == 0
         fail_msg: "{{ cu_unit_text }}"
