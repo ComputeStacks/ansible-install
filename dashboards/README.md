@@ -4,7 +4,7 @@ Importable dashboards for a ComputeStacks environment.
 
 | File | What it shows |
 |---|---|
-| `computestacks-containers.json` | Per-container CPU, memory, network and disk activity: an overview, a triage leaderboard, limit-reached signals (OOM kills, CPU throttling, memory near its limit, container starts) and per-container time series. |
+| `computestacks-containers.json` | Per-container CPU, memory, network and disk activity: an overview, a triage leaderboard, limit-reached signals (OOM kills, CPU throttling, memory near or at its limit, memory stall time, unhealthy containers, container starts) and per-container time series. |
 
 ## Importing
 
@@ -20,6 +20,10 @@ datasource is hardcoded.
 * Prometheus scraping cAdvisor and node_exporter with `region` and `node`
   target labels. The Prometheus the `metrics` role builds does this; any
   other Prometheus needs the same labels.
+* cAdvisor 0.60 or newer with the `pressure` metric group for the "Memory
+  stall time" panel, and the `memory` group for the memory-limit events,
+  page-cache refaults and major faults (`node_observability_cadvisor_metrics`
+  sets both). A node without them leaves those panels empty.
 * The "Hide infra containers" box defaults to the same list as
   `metrics_container_ignore_list` in `roles/metrics/defaults/main.yml`
   (without the trailing empty alternative). Keep the two in step by hand.

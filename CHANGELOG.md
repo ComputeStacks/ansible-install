@@ -8,6 +8,14 @@
   series per container, about 8% more. Memory stall time shows sites slowed
   by reclaim that never hit their memory limit. A converge re-renders the
   unit and restarts cAdvisor.
+* **The container dashboard shows memory pressure and health.** New panels:
+  containers at their memory limit (memory.max events, which slow a
+  container without killing it), memory stall time, page-cache refaults
+  and major page faults; new overview stats count containers that reached
+  their limit and containers whose healthcheck reports unhealthy. The
+  container starts panel now counts starts it used to miss, and its last
+  10 minutes stay empty until the data arrives. Re-import
+  `dashboards/computestacks-containers.json`.
 
 ## December 11, 2026
 

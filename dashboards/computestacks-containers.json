@@ -2,7 +2,7 @@
   "id": null,
   "uid": "cs-containers",
   "title": "ComputeStacks: Containers",
-  "description": "Per-container CPU, memory, network and disk activity for ComputeStacks nodes, from cAdvisor and node_exporter: an overview, a triage leaderboard, limit-reached signals (OOM kills, CPU throttling, memory near its limit, restarts) and per-container time series. Requires Grafana 11.1 or newer (variables use allowCustomValue) and the Prometheus labels region and node, which this repo's scrape configuration sets. The default of the 'Hide infra containers' box mirrors metrics_container_ignore_list in roles/metrics/defaults/main.yml; keep them in step. The writable-layer row needs cs-agent's metrics.textfile_dir and node_exporter's textfile collector.",
+  "description": "Per-container CPU, memory, network and disk activity for ComputeStacks nodes, from cAdvisor and node_exporter: an overview, a triage leaderboard, limit-reached signals (OOM kills, CPU throttling, memory near or at its limit, memory stall time, unhealthy containers, restarts) and per-container time series. Requires Grafana 11.1 or newer (variables use allowCustomValue) and the Prometheus labels region and node, which this repo's scrape configuration sets. The default of the 'Hide infra containers' box mirrors metrics_container_ignore_list in roles/metrics/defaults/main.yml; keep them in step. The writable-layer row needs cs-agent's metrics.textfile_dir and node_exporter's textfile collector.",
   "tags": [
     "computestacks"
   ],
@@ -283,7 +283,7 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
+        "w": 3,
         "x": 0,
         "y": 1
       },
@@ -343,8 +343,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 4,
+        "w": 3,
+        "x": 3,
         "y": 1
       },
       "targets": [
@@ -403,8 +403,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 8,
+        "w": 3,
+        "x": 6,
         "y": 1
       },
       "targets": [
@@ -464,8 +464,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 12,
+        "w": 3,
+        "x": 9,
         "y": 1
       },
       "targets": [
@@ -524,8 +524,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 16,
+        "w": 3,
+        "x": 12,
         "y": 1
       },
       "targets": [
@@ -580,6 +580,76 @@
       }
     },
     {
+      "id": 45,
+      "type": "stat",
+      "title": "At memory limit (range)",
+      "description": "Containers that reached their memory limit (memory.max events) inside the dashboard time range. The kernel reclaimed memory instead of killing them, which slows them down.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 15,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(sum by (name) (increase(container_memory_events_max_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range])) > 0) or vector(0)",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 10
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "decimals": 0,
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
       "id": 7,
       "type": "stat",
       "title": "CPU-throttled",
@@ -590,8 +660,8 @@
       },
       "gridPos": {
         "h": 4,
-        "w": 4,
-        "x": 20,
+        "w": 3,
+        "x": 18,
         "y": 1
       },
       "targets": [
@@ -623,6 +693,71 @@
               {
                 "color": "red",
                 "value": 10
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "background",
+        "graphMode": "none",
+        "textMode": "auto",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      }
+    },
+    {
+      "id": 46,
+      "type": "stat",
+      "title": "Unhealthy",
+      "description": "Containers whose Docker healthcheck reports unhealthy right now. Containers without a healthcheck are not counted.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 4,
+        "w": 3,
+        "x": 21,
+        "y": 1
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count(max by (name, node) (container_health_state{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) == 0) or vector(0)",
+          "refId": "A",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 1
               }
             ]
           },
@@ -1494,7 +1629,7 @@
       },
       "gridPos": {
         "h": 11,
-        "w": 12,
+        "w": 8,
         "x": 0,
         "y": 29
       },
@@ -1565,18 +1700,18 @@
       }
     },
     {
-      "id": 15,
+      "id": 47,
       "type": "timeseries",
-      "title": "Container starts",
-      "description": "Containers that started in each interval: restarts of an existing container and newly created containers (deploys, rebuilds, restarts that recreate the container). Repeated starts of one name point to a restart loop.",
+      "title": "Hitting memory limit",
+      "description": "memory.max events per interval: the container reached its memory limit and the kernel reclaimed its memory to keep it under the limit. Unlike an OOM kill the container keeps running, but it slows down, and steady events mean the limit is too small.",
       "datasource": {
         "type": "prometheus",
         "uid": "${datasource}"
       },
       "gridPos": {
         "h": 11,
-        "w": 12,
-        "x": 12,
+        "w": 8,
+        "x": 8,
         "y": 29
       },
       "interval": "1m",
@@ -1586,7 +1721,166 @@
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "expr": "count by (name) ((time() - container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}) < $__interval_ms / 1000) and on(name) topk($topn, max by (name) (max_over_time(container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
+          "expr": "sum by (name) (increase(container_memory_events_max_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) > 0 and on(name) topk($topn, sum by (name) (increase(container_memory_events_max_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "bars",
+            "fillOpacity": 60,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "stacking": {
+              "mode": "normal",
+              "group": "A"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "noValue": "No container reached its limit",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "orange"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "sum",
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "type": "timeseries",
+      "title": "Memory stall time",
+      "description": "Share of time at least one task in the container waited on memory: reclaim, page-cache refaults or swap-in (PSI, memory 'some'). Sustained values above about 10% mean the site is slowed by memory pressure, even when it never reaches its limit. Needs cAdvisor's `pressure` metric group.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 8,
+        "x": 16,
+        "y": 29
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (name) (rate(container_pressure_memory_waiting_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (increase(container_pressure_memory_waiting_seconds_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "noValue": "No memory stall data (cAdvisor pressure group off?)",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "type": "timeseries",
+      "title": "Container starts",
+      "description": "Containers that started in each interval: restarts of an existing container and newly created containers (deploys, rebuilds, restarts that recreate the container). Repeated starts of one name point to a restart loop. Each interval reads the start time reported in the 10 minutes after it, so a container that started just before a scrape is still counted; the last 10 minutes of the graph stay empty until that data arrives.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 40
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "count by (name) ((time() - last_over_time(container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[10m] offset -10m)) >= 0 < $__interval_ms / 1000) and on(name) topk($topn, max by (name) (max_over_time(container_start_time_seconds{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
           "refId": "A",
           "instant": false,
           "range": true,
@@ -1633,7 +1927,7 @@
           "calcs": [
             "sum"
           ],
-          "sortBy": "Max",
+          "sortBy": "Total",
           "sortDesc": true
         },
         "tooltip": {
@@ -1651,7 +1945,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 40
+        "y": 49
       },
       "panels": []
     },
@@ -1668,7 +1962,7 @@
         "h": 11,
         "w": 12,
         "x": 0,
-        "y": 41
+        "y": 50
       },
       "interval": "1m",
       "targets": [
@@ -1747,7 +2041,7 @@
         "h": 11,
         "w": 12,
         "x": 12,
-        "y": 41
+        "y": 50
       },
       "interval": "1m",
       "targets": [
@@ -1837,7 +2131,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 52
+        "y": 61
       },
       "interval": "1m",
       "targets": [
@@ -1922,7 +2216,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 59
+        "y": 68
       },
       "panels": []
     },
@@ -1939,7 +2233,7 @@
         "h": 11,
         "w": 12,
         "x": 0,
-        "y": 60
+        "y": 69
       },
       "interval": "1m",
       "targets": [
@@ -2018,7 +2312,7 @@
         "h": 11,
         "w": 12,
         "x": 12,
-        "y": 60
+        "y": 69
       },
       "interval": "1m",
       "targets": [
@@ -2109,7 +2403,7 @@
         "h": 7,
         "w": 12,
         "x": 0,
-        "y": 71
+        "y": 80
       },
       "interval": "1m",
       "targets": [
@@ -2209,7 +2503,7 @@
         "h": 7,
         "w": 12,
         "x": 12,
-        "y": 71
+        "y": 80
       },
       "interval": "1m",
       "targets": [
@@ -2317,6 +2611,164 @@
       }
     },
     {
+      "id": 49,
+      "type": "timeseries",
+      "title": "Page-cache refaults (pages/s)",
+      "description": "File pages read back from disk soon after the kernel evicted them. A high rate means the container's files no longer fit in the memory it is allowed, so it rereads them from disk.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 0,
+        "y": 87
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (name) (rate(container_memory_workingset_refault_file_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (increase(container_memory_workingset_refault_file_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\"}[$__range] @ end())))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "noValue": "No refaults",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
+      "id": 50,
+      "type": "timeseries",
+      "title": "Major page faults (/s)",
+      "description": "Page faults that had to read from disk: code, files or swap that were not in memory. Together with refaults, a sign the container needs more memory than it has.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${datasource}"
+      },
+      "gridPos": {
+        "h": 11,
+        "w": 12,
+        "x": 12,
+        "y": 87
+      },
+      "interval": "1m",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "expr": "sum by (name) (rate(container_memory_failures_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\", failure_type=\"pgmajfault\", scope=\"container\"}[$__rate_interval])) and on(name) topk($topn, sum by (name) (increase(container_memory_failures_total{name!=\"\", name!~\"$ignore\", region=~\"$region\", node=~\"$node\", container_label_com_computestacks_deployment_id=~\"$deployment\", container_label_com_computestacks_service_id=~\"$service\", name=~\"$container\", failure_type=\"pgmajfault\", scope=\"container\"}[$__range] @ end())))",
+          "refId": "A",
+          "instant": false,
+          "range": true,
+          "legendFormat": "{{name}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10,
+            "lineWidth": 1,
+            "showPoints": "never",
+            "spanNulls": false,
+            "lineInterpolation": "linear",
+            "stacking": {
+              "mode": "none",
+              "group": "A"
+            }
+          },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "min": 0,
+          "noValue": "No major faults",
+          "color": {
+            "mode": "palette-classic"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "bottom",
+          "showLegend": true,
+          "calcs": [
+            "mean",
+            "max"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      }
+    },
+    {
       "id": 30,
       "type": "row",
       "title": "Network",
@@ -2325,7 +2777,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 78
+        "y": 98
       },
       "panels": [
         {
@@ -2341,7 +2793,7 @@
             "h": 11,
             "w": 12,
             "x": 0,
-            "y": 79
+            "y": 99
           },
           "interval": "1m",
           "targets": [
@@ -2420,7 +2872,7 @@
             "h": 11,
             "w": 12,
             "x": 12,
-            "y": 79
+            "y": 99
           },
           "interval": "1m",
           "targets": [
@@ -2499,7 +2951,7 @@
             "h": 11,
             "w": 8,
             "x": 0,
-            "y": 90
+            "y": 110
           },
           "interval": "1m",
           "targets": [
@@ -2600,7 +3052,7 @@
             "h": 11,
             "w": 8,
             "x": 8,
-            "y": 90
+            "y": 110
           },
           "interval": "1m",
           "targets": [
@@ -2680,7 +3132,7 @@
             "h": 11,
             "w": 8,
             "x": 16,
-            "y": 90
+            "y": 110
           },
           "interval": "1m",
           "targets": [
@@ -2759,7 +3211,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 79
+        "y": 99
       },
       "panels": [
         {
@@ -2775,7 +3227,7 @@
             "h": 11,
             "w": 12,
             "x": 0,
-            "y": 80
+            "y": 100
           },
           "interval": "1m",
           "targets": [
@@ -2854,7 +3306,7 @@
             "h": 11,
             "w": 12,
             "x": 12,
-            "y": 80
+            "y": 100
           },
           "interval": "1m",
           "targets": [
@@ -2933,7 +3385,7 @@
             "h": 11,
             "w": 12,
             "x": 0,
-            "y": 91
+            "y": 111
           },
           "interval": "1m",
           "targets": [
@@ -3012,7 +3464,7 @@
             "h": 11,
             "w": 12,
             "x": 12,
-            "y": 91
+            "y": 111
           },
           "interval": "1m",
           "targets": [
@@ -3090,7 +3542,7 @@
         "h": 1,
         "w": 24,
         "x": 0,
-        "y": 80
+        "y": 100
       },
       "panels": [
         {
@@ -3106,7 +3558,7 @@
             "h": 4,
             "w": 6,
             "x": 0,
-            "y": 81
+            "y": 101
           },
           "targets": [
             {
@@ -3199,7 +3651,7 @@
             "h": 4,
             "w": 6,
             "x": 6,
-            "y": 81
+            "y": 101
           },
           "targets": [
             {
@@ -3268,7 +3720,7 @@
             "h": 4,
             "w": 6,
             "x": 12,
-            "y": 81
+            "y": 101
           },
           "targets": [
             {
@@ -3334,7 +3786,7 @@
             "h": 4,
             "w": 6,
             "x": 18,
-            "y": 81
+            "y": 101
           },
           "targets": [
             {
@@ -3395,7 +3847,7 @@
             "h": 11,
             "w": 12,
             "x": 0,
-            "y": 85
+            "y": 105
           },
           "targets": [
             {
@@ -3469,7 +3921,7 @@
             "h": 11,
             "w": 12,
             "x": 12,
-            "y": 85
+            "y": 105
           },
           "interval": "5m",
           "targets": [
@@ -3547,7 +3999,7 @@
             "h": 11,
             "w": 12,
             "x": 0,
-            "y": 96
+            "y": 116
           },
           "interval": "5m",
           "targets": [
@@ -3625,7 +4077,7 @@
             "h": 11,
             "w": 12,
             "x": 12,
-            "y": 96
+            "y": 116
           },
           "targets": [
             {
