@@ -395,7 +395,7 @@
     {
       "id": 4,
       "type": "stat",
-      "title": "CPU used (cores)",
+      "title": "CPU (cores)",
       "description": "Total CPU time used by the selected containers right now, in cores.",
       "datasource": {
         "type": "prometheus",
@@ -456,7 +456,7 @@
     {
       "id": 5,
       "type": "stat",
-      "title": "Memory working set",
+      "title": "Working set",
       "description": "Total working set memory of the selected containers. The working set is what the kernel OOM killer acts on.",
       "datasource": {
         "type": "prometheus",
@@ -516,7 +516,7 @@
     {
       "id": 6,
       "type": "stat",
-      "title": "OOM kills (range)",
+      "title": "OOM kills",
       "description": "Out-of-memory kill events inside the dashboard time range.",
       "datasource": {
         "type": "prometheus",
@@ -582,7 +582,7 @@
     {
       "id": 45,
       "type": "stat",
-      "title": "At memory limit (range)",
+      "title": "At mem limit",
       "description": "Containers that reached their memory limit (memory.max events) inside the dashboard time range. The kernel reclaimed memory instead of killing them, which slows them down.",
       "datasource": {
         "type": "prometheus",
