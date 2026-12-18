@@ -62,6 +62,18 @@
             | selectattr('scrape_interval', 'defined') | list | length == 0
         quiet: true
 
+    - name: The cadvisor job drops backup containers' network series
+      ansible.builtin.assert:
+        that:
+          - cu_drop | length == 1
+          - cu_drop[0].source_labels == ['container_label_com_computestacks_role', '__name__']
+          - cu_drop[0].regex == 'backup;container_network_.*'
+        quiet: true
+      vars:
+        cu_drop: >-
+          {{ (cu_prom_doc.scrape_configs | selectattr('job_name', 'eq', 'cadvisor') | list | first)
+             .metric_relabel_configs | selectattr('action', 'eq', 'drop') | list }}
+
     - name: The default list and intervals pass the check
       ansible.builtin.include_role:
         name: node_observability

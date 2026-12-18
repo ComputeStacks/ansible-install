@@ -1,5 +1,15 @@
 # Changelog
 
+## December 18, 2026
+
+* **Prometheus drops backup containers' network series.** Backup
+  containers share the host's network namespace, so cAdvisor reported
+  every host interface for each one, about 900 series per container.
+  The nightly backups created millions of short-lived series and could
+  run Prometheus out of memory. The cadvisor job now drops
+  `container_network_*` for `com.computestacks.role=backup`; their CPU,
+  memory and disk series stay. A converge restarts Prometheus.
+
 ## December 17, 2026
 
 * **cAdvisor exports per-container stall time (PSI).** `pressure` joins

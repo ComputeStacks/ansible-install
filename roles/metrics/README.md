@@ -214,6 +214,13 @@ No target is `[0]`-indexed (docs/contracts.md rule 2); the jobs are:
   `controller`/`registry`/`metrics`/`backup`, so there is
   nothing to iterate for them.
 
+  The cadvisor job drops `container_network_*` for containers labeled
+  `com.computestacks.role=backup`. Backup containers share the host's
+  network namespace, so cAdvisor reports every host interface for each of
+  them, about 900 series per container. The nightly backup run starts
+  thousands of them, and keeping those series grew one Prometheus head
+  from about 1M to 3.8M series until the kernel killed it.
+
 `rule_files` names `alerts_prometheus.yml`, the file actually installed, so
 the prometheus-health alert rules (`PrometheusConfigurationReload`, etc.)
 are loaded.

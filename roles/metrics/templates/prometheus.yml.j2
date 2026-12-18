@@ -48,6 +48,13 @@ scrape_configs:
     file_sd_configs:
       - files:
           - /etc/prometheus/cadvisor/*.yml
+    # Backup containers share the host's network namespace, so cAdvisor
+    # reports every host interface for each of them: about 900 network
+    # series per short-lived container, thousands of containers a night.
+    metric_relabel_configs:
+      - source_labels: [container_label_com_computestacks_role, __name__]
+        regex: 'backup;container_network_.*'
+        action: drop
 
   - job_name: haproxy
     file_sd_configs:
